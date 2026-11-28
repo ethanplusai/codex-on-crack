@@ -61,12 +61,12 @@ e89351544fe08ed1191c3017d9ab2afa688657d670939b9354a4d0ed73308c3f  panel/package.
 4725792de76ccee30f8db780074af13a1cb5280021fe63da901743498ef94991  panel/src/cli.mjs
 fb606f0b4f3d32f74c448398270f869fa97f0fbfdaf8bbcbc8cc7581cf525822  panel/src/config.mjs
 6fe73840df1d873e387d7bbcc2876d715f69a39d5bbee891cf7a24166eaaae9d  panel/src/connect.mjs
-c65a2a856c87e9a99676be19e6536d534eb52aab1b52fc0807128a4b439ff3ff  panel/src/controller.mjs
+b403f548879b4cccd77b52c9fc3b16f6fd55240efbfebfd7a60a2f3ea14b8287  panel/src/controller.mjs
 a4690bf7b5c2b4936f8ed3726d475a7bc4b637d238346c6a68ad962db0599dd2  panel/src/demo.mjs
 8a1a38df55b8754b1e522297daf0229a1c6868f982a3c6cd64ce7728ac863ebf  panel/src/http.mjs
 641a1cb746a4243b05d4efcaaa9c100291167ab67012b86b0be0eba963e726bd  panel/src/lease.mjs
 61a5b6348e22457c5da8ee2940507e210874107c81f74da88bc8e879882088c5  panel/src/mcp/server.mjs
-b2ee74c62c59c400ef811993cb666e18362e6619ec5bbec8968ebd9013ff31c0  panel/src/paths.mjs
+8a742fae7d4575d015ab1c6684b67f399769edd512df8e2188e3f24f29472d07  panel/src/paths.mjs
 f809faf92edd9e4120f249d37b51ab515b4e8f2d7764dc4747cfe1902a8db7c9  panel/src/png.mjs
 530da39567b2deae5a7cf061e01d7a170897a6f018a35c5e0bcaa01a65149b9f  panel/src/preferences.mjs
 1cda3ccd5c2891a03c9e79fb71a393bc7be2110d7b9731a5ac3cf57ec08140a0  panel/src/recording.mjs
@@ -94,6 +94,7 @@ b519725c04254659e112ddc0b2500a49f45087642e971404a5f1db901f607431  panel/test/htt
 c8a982266d3c9357b6d53e7ad6fe5d4a09e8d7be38e728776a9d21670922fafb  panel/test/recording.test.mjs
 b95a225858b3149fa79e46dcb8bf94b063b4665dfd8ee9398014b0ed88b37e95  panel/test/sessions.test.mjs
 441a582231f1f6e37f062e2b7b56dd6fa73b4d3c2a6b2a4072ddc8018bd82a81  panel/test/ui.test.mjs
+c19adea24984c455d1557d5f6cf77636dd26c353ba7d7d3a1b2d544feda1325a  panel/test/windows-session.test.mjs
 d846629e7272f70c3c4512487431d125154422469ac10637c94b6b12946fb785  plugins/codex-on-crack-panel/.codex-plugin/plugin.json
 fdeb32610144eb72297b99704f4dcb985e5fdaaa7fc1152f845aa9c7d4eb78f8  plugins/codex-on-crack-panel/.mcp.json
 7d8067ddbb28bc475149f29bb01b6c8ffcdcf51516034003f4dde582f8216e09  plugins/codex-on-crack-panel/README.md
@@ -101,7 +102,7 @@ fdeb32610144eb72297b99704f4dcb985e5fdaaa7fc1152f845aa9c7d4eb78f8  plugins/codex-
 97dd28b32a5071b7687df1acdf5d1b8dbf96d9df67ce31c9868cb9ada5e1f220  plugins/codex-on-crack-panel/server/app.html
 4e1cfe074fbcb3ac71771a760b1b923a2e94d5681a45c67a0eabed0081c152e9  plugins/codex-on-crack-panel/server/icon.svg
 2488707e0e70a87d6430e8cc1f6fd907e155e822458eedf1e3446d526147cd18  plugins/codex-on-crack-panel/server/lead.mjs
-f8a0eeab688a8af0d50eecc89fe7ba6ec233fb14c1f8ac12eb66535fd2174821  plugins/codex-on-crack-panel/server/panel.mjs
+1de9c7c24ba6b22b51d80d225eb8aabfd7e9aee67a08abbef3e05262db18e35d  plugins/codex-on-crack-panel/server/panel.mjs
 69099fb1cbbc73efc627314bb309df47737d9b8b00b3bf71f3c5381bc1066627  plugins/codex-on-crack-panel/server/replay.html
 82c247b8efc2942892ae302d660a897c31f532401999b42191454d35ea71d0b4  plugins/codex-on-crack-panel/server/ui/http-entry.mjs
 4e1cfe074fbcb3ac71771a760b1b923a2e94d5681a45c67a0eabed0081c152e9  plugins/codex-on-crack-panel/server/ui/icon.svg
@@ -172,7 +173,7 @@ cd47b74f76afc2f1028caef5601073ee139fb43be95387bbe03c93a4105edd89  plugins/codex-
 4bcebf4fcaffd1162f8180c9731aaac5ae03fb2fcb6345c58853a9471caeeef3  plugins/codex-on-crack/skills/crack/viewer/public/index.html
 04acaebef113b3f70efe266f8c9d899da9c17184c64ed8ff2e2938da20c8d364  plugins/codex-on-crack/skills/crack/viewer/public/style.css
 6fa7221766e2045fc54f192380b4af4d424a3dfbc24e9c1adc86855ceb8c186c  plugins/codex-on-crack/skills/crack/viewer/serve.mjs
-c611bd553c276e4591e9969fc418bb48b57aabaf4bad5d8d79a87bbe8e5cccd9  plugins/codex-on-crack/skills/crack/viewer/src/adapter.mjs
+35b2dea9374e03f33f9558344f9fd341d218dac95baec7fdef6b881e736d6e8b  plugins/codex-on-crack/skills/crack/viewer/src/adapter.mjs
 b511d8341cbe1a4cade83ebaa596f10fc7b05e4173fc705074f6df736ba0560c  plugins/codex-on-crack/skills/crack/viewer/src/emit.mjs
 6edb7488b43ed7efd81a3cc7fbc2b30a53809f9ef3982d7313ee975ccac22382  plugins/codex-on-crack/skills/crack/viewer/src/model.mjs
 9e05c07543f5f7b5b5d0a1efd9e01bef5871454c3a9e80b042b0dca767b66456  plugins/codex-on-crack/skills/crack/viewer/src/server.mjs

@@ -22,16 +22,16 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  EXTERNAL_LEAD_MODEL, LEAD_ROUTE, cancelRun, canonicalPathSync, leadDoctor,
+  EXTERNAL_LEAD_MODEL, LEAD_ROUTE, cancelRun, leadDoctor,
 } from '../../plugins/codex-on-crack/skills/crack/scripts/lib/external-lead.mjs';
-import { isInsideRoot, validateLeadRequest } from '../../plugins/codex-on-crack/skills/crack/scripts/lib/lead-protocol.mjs';
+import { validateLeadRequest } from '../../plugins/codex-on-crack/skills/crack/scripts/lib/lead-protocol.mjs';
 import { bridgeRun } from '../../plugins/codex-on-crack/skills/crack/viewer/bridge.mjs';
 import { clean } from '../../plugins/codex-on-crack/skills/crack/viewer/src/adapter.mjs';
 import { reduceEvents, safeModelLabel } from '../../plugins/codex-on-crack/skills/crack/viewer/src/model.mjs';
 import { ID_RE } from './config.mjs';
 import { ProfileLeases } from './lease.mjs';
 import {
-  MAX_TEXT_BYTES, PanelError, appendPrivateLine, ensurePrivateDir, readImage, readVerifiedSync, resolveInside, sha256,
+  MAX_TEXT_BYTES, PanelError, appendPrivateLine, canonicalPathSync, ensurePrivateDir, isInsideRoot, readImage, readVerifiedSync, resolveInside, sha256,
   writeExclusiveSync,
 } from './paths.mjs';
 import { REVIEW_STATES, ReviewStore } from './reviews.mjs';
