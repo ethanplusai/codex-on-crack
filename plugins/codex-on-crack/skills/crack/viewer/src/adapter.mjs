@@ -33,9 +33,13 @@ export class Adapter {
     }catch{this.errors++}return}
     const p=r?.payload||{};this.seq=line;const at=r.timestamp||p.timestamp;this.lastTimestamp=at||this.lastTimestamp;
     if(r.type==='session_meta'){
-      this.id=p.id||p.session_id;
+      // Native child rollouts can include a copy of the parent's metadata.
+      // The opening record owns the file's identity and parent relationship.
+      if(this.id)return;
+      const id=p.id||p.session_id;
+      if(typeof id!=='string'||!id){this.errors++;return;}
+      this.id=id;
       const sub=p.source?.subagent;this.agentPath=sub?.thread_spawn?.agent_path||sub?.spawn?.agent_path;this.parent=p.parent_session_id||sub?.thread_spawn?.parent_thread_id||sub?.spawn?.parent_thread_id||null;
-      if(typeof this.id!=='string'){this.errors++;return}
       this.emit('agent.created',{title:this.parent?'Worker':'Lead'},at);
       return;
     }

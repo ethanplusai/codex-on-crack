@@ -8,8 +8,37 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { canonicalPathSync } from '../../plugins/codex-on-crack/skills/crack/scripts/lib/external-lead.mjs';
-import { isInsideRoot } from '../../plugins/codex-on-crack/skills/crack/scripts/lib/lead-protocol.mjs';
+// Resolve existing ancestors with the host filesystem. Missing leaves must
+// still resolve so the verified reader can distinguish absence from escapes.
+export function canonicalPathSync(value) {
+  if (typeof value !== 'string' || !path.isAbsolute(value) || value.includes('\0')) return null;
+  if (process.platform === 'win32') {
+    const root = path.parse(value).root;
+    if (root.length === 1 || /^(?:[\\/]{2}[?.][\\/])/.test(value) || value.slice(root.length).includes(':')) return null;
+  }
+  let current = path.normalize(value);
+  const missing = [];
+  for (;;) {
+    try {
+      return path.join(fs.realpathSync(current), ...missing.reverse());
+    } catch (error) {
+      if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') return null;
+      const parent = path.dirname(current);
+      if (parent === current) return null;
+      missing.push(path.basename(current));
+      current = parent;
+    }
+  }
+}
+
+// Compare canonical path components exactly. Windows directories can opt into
+// case sensitivity, so a case-folded relative path is insufficient here.
+export function isInsideRoot(root, candidate) {
+  for (let current = candidate;; current = path.dirname(current)) {
+    if (current === root) return true;
+    if (path.dirname(current) === current) return false;
+  }
+}
 
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export const MAX_TEXT_BYTES = 256 * 1024;
