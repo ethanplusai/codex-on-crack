@@ -3,7 +3,7 @@
   "version": "0.6.0-rc.1",
   "private": true,
   "type": "module",
-  "description": "Opt-in build panel for codex-on-crack: local controller, localhost fallback, and an MCP Apps UI.",
+  "description": "Track Codex and Claude Code sessions across projects, review handoffs, and see reported account usage.",
   "license": "MIT",
   "engines": {
     "node": ">=24.15.0"

@@ -1,7 +1,7 @@
 {
   "name": "codex-on-crack",
   "version": "3.0.0-rc.1",
-  "description": "Plan, delegate, and review work across your configured models from one Codex conversation.",
+  "description": "Coordinate Codex and Claude Code across projects. Delegate tasks, follow up with sessions, and review results from one Codex chat.",
   "author": {
     "name": "Ethan Rogers"
   },
@@ -15,13 +15,15 @@
     "planning",
     "code-review",
     "debugging",
-    "verification"
+    "verification",
+    "claude-code",
+    "agent-orchestration"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Codex on Crack",
-    "shortDescription": "Your models, working together in Codex.",
-    "longDescription": "Coordinate compatible native workers and Opus through Claude Code. Plan the work, hand off scoped assignments, bring Codex tool evidence back to the lead, and review the result.",
+    "shortDescription": "Delegate and review work from one Codex chat.",
+    "longDescription": "Keep your selected Codex model in charge. Plan a build, assign scoped work to compatible workers or Claude Code, and review the results. Add the panel to track sessions across projects.",
     "developerName": "Ethan Rogers",
     "category": "Developer Tools",
     "defaultPrompt": [

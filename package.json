@@ -3,7 +3,7 @@
   "version": "3.0.0-rc.1",
   "private": true,
   "type": "module",
-  "description": "Coordinate configured models from Codex with planning, delegation, visual review, and recorded activity.",
+  "description": "Coordinate Codex and Claude Code across projects. Delegate tasks, follow up with sessions, and review results from one Codex chat.",
   "license": "MIT",
   "engines": {
     "node": ">=24.15.0"

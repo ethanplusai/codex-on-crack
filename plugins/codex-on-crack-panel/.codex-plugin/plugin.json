@@ -1,7 +1,7 @@
 {
   "name": "codex-on-crack-panel",
   "version": "0.6.0-rc.1",
-  "description": "Workspaces for agent activity, recorded usage, and visual questions with feedback.",
+  "description": "Track Codex and Claude Code sessions across projects, review handoffs, and see reported account usage.",
   "author": {
     "name": "Ethan Rogers"
   },
@@ -11,14 +11,16 @@
     "orchestration",
     "review",
     "mcp-apps",
-    "visual-review"
+    "visual-review",
+    "claude-code",
+    "session-tracking"
   ],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Codex on Crack",
-    "shortDescription": "Follow the work. Review it in context.",
-    "longDescription": "A workspace panel for registered sessions and runs. Follow phases and agents, inspect available usage, and answer visual questions without interrupting the conversation. Feedback and approval stay bound to the evidence revision.",
+    "shortDescription": "See sessions, replies, and usage by app.",
+    "longDescription": "Follow registered Codex and Claude Code sessions across projects. See active workers, review screenshots, track replies after a restart, and check available ChatGPT and Claude usage windows.",
     "developerName": "Ethan Rogers",
     "category": "Developer Tools",
     "capabilities": [
@@ -27,8 +29,8 @@
     ],
     "defaultPrompt": [
       "Open the build panel",
-      "What is waiting for my review?",
-      "Submit this screenshot as the next review revision"
+      "Which projects are waiting for my review?",
+      "Which tracked requests have a recorded reply?"
     ]
   }
 }
