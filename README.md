@@ -1,162 +1,77 @@
 # Codex on Crack
 
-[Selective review](plugins/codex-on-crack/skills/crack/references/selective.md) · [Local preview and test protocol](docs/LAB.md) · [Worker choice](docs/OPTIMIZE.md) · [Recovery](docs/RECOVERY.md) · [Adapters](docs/ADAPTERS.md)
+**Coordinate Codex and Claude Code sessions across projects from one Codex chat.**
 
-**Run your models together. Keep the work in Codex.**
+See what each agent is working on, which builds need your input, and who replied. Send a follow-up to a specific session through your coordinating chat and pick up where you left off after a restart.
 
-Previously **Astra Flash Orchestrator**. The original Astra + Flash workflow grew
-into a package for planning, delegation, tool handoffs, and reviewing work across
-your configured models. [Upgrading from the original? Start here.](docs/UPGRADING.md)
+[Install](#install) · [Connect sessions](#connect-your-first-session) · [Upgrade](docs/UPGRADING.md) · [Documentation](docs/README.md)
 
-> Run subagents through Opus 5.5.
+![The activity panel shows four projects, seven workers, one review waiting, and separate ChatGPT and Claude usage meters.](docs/media/session-board.jpg)
 
-> Have Opus plan this and Flash implement it. Bring the result back for review.
+*The actual panel with fictional projects and sample usage readings.*
 
-> Help me choose which of my models should work on this project.
+## What needs your attention?
 
-You describe the work. The skills find the supported route in your setup, agree
-on the plan with you, and carry the assignment through implementation and review.
-You don't have to explain the CLI or your subscription in every prompt.
+In the example above, **Checkout flow** has four workers and **Offline sync** has already received your follow-up. **Image export** is waiting for a decision. Open **Review** to inspect the image and leave feedback or approve that revision.
 
-![15-second demo: type a prompt, open the panel, follow agents, and send design feedback](docs/media/panel-demo.gif)
+When **Docs search** is idle, choose **Direct** and try a request like this one.
 
-*15-second illustrated walkthrough with a recreated Codex interface and synthetic
-project data. The workflow is condensed; this is not a live build recording.*
+> Rerun the search tests. Tell me which cases failed and wait before editing anything.
 
-[Install](INSTALL-IN-CODEX.md) · [Upgrade](docs/UPGRADING.md) ·
-[Workflow](docs/WORKFLOW.md) · [Panel](plugins/codex-on-crack-panel/README.md) ·
-[OpenCode / original installer](INSTALL-IN-OPENCODE.md)
+Check the destination and exact message before confirming. In supported hosts, Codex verifies the target and relays the request. Other views let you copy the request into your coordinating chat. For Claude Code, use a stopped session that can be resumed in its original workspace.
 
-## Follow sessions across projects
-
-[Install both plugins](INSTALL-IN-CODEX.md) and [register the sessions](plugins/codex-on-crack-panel/README.md#register-sessions) you want to follow. The activity board groups leads and workers by project. Select **Tracked requests** to find a handoff after reopening the panel. The coordinator checks each destination before passing along a confirmed instruction. Delivery and replies depend on the client and its recorded events.
-
-## One conversation, different models
-
-Your selected **Codex model** keeps the conversation, coordinates the work, and
-uses the host's available tools. It can delegate to a compatible native worker,
-including a model configured through Codex Router.
-
-**Opus 5.5** can implement a whole assignment through your authenticated Claude
-Code client. It can also plan and review the build while Codex dispatches a native
-worker, such as **DeepSeek V4.1 Flash**, for implementation. Codex returns worker
-results and host-tool evidence to the lead.
-
-That means you can use Claude for a build and still ask the Codex host to check
-it in the browser, use available computer tools, or generate an image. External
-Claude sessions do not directly inherit Codex tools or replace the model selected
-in your composer. The host performs those steps.
-
-| Arrangement | Who does what |
-| --- | --- |
-| Codex host + native worker | The host scopes and reviews; a compatible configured worker implements. |
-| Codex host + Opus | Opus implements through Claude Code; Codex coordinates and validates. |
-| Codex host + Opus + native worker | Opus plans and reviews; Codex handles dispatch and tool requests; the worker implements. |
-| Just the current model | Small tasks and explicit solo work stay in the current conversation. |
-
-Model choice is yours. Recommendations use your configured roles, preferences,
-and declared capabilities. The package doesn't benchmark every model or silently
-substitute another model or billing route. The current Claude adapter targets
-`claude-opus-5-5`; other Claude models are not automatically supported by it.
-
-## See what is happening
-
-The optional panel lives alongside your conversation as an embedded MCP App in
-supported Codex hosts. A localhost view is available as a fallback.
-
-Choose a workspace to see its registered work in **Overview**, **Review**,
-**Usage & routes**, **Results** and **Setup**.
-
-- Follow delegated assignments and compare worker records by model.
-- Switch between five-hour and weekly ChatGPT and Claude account readings when available. Other activity can affect both totals.
-- Draft an Off, Ask or Auto setup request for Codex.
-
-- See who planned the work, which worker reported back, and what needs review.
-- Preview a request for Codex to check scope, changes and tests before you send it in supported hosts.
-- Inspect per-run timing and available input, output, and cache counters.
-- Answer visual questions and leave feedback while the conversation continues.
-- Keep decisions tied to the screenshot revision you actually reviewed.
-- Record registered sources and export an offline replay for later inspection.
-
-Feedback is saved for the agent to read at a natural checkpoint. Sending it does
-not interrupt the conversation or count as approval. Explicit approval is a
-separate action. Register the sessions and runs you want to observe; the panel
-doesn't automatically read every conversation on your computer.
+Open **Tracked requests** to see whether the target received the message or recorded a reply. If delivery is uncertain, check the original session before sending again. Reopening the panel never resends work.
 
 ## Install
 
-You need **Node.js 24.15+**, a Codex client with plugin support, and your own model
-access. Native workers need a compatible configured route. Claude mode needs
-the official Claude Code CLI, authenticated through your subscription.
+**3.0.0-rc.1** is a release candidate. You need Git, Node.js 24.15 or newer, and Codex with plugin support. For Claude work, sign in to the official Claude Code CLI with your own account.
 
-From this checkout in a stable folder:
+Run these commands from a directory where you can keep the checkout.
 
 ```sh
-codex plugin marketplace add "$PWD"
-codex plugin add codex-on-crack@codex-on-crack
+git clone https://github.com/ethanplusai/codex-on-crack.git
+cd codex-on-crack
+node scripts/install.mjs --check
+node scripts/install.mjs
 ```
 
-Add the panel if you want it:
+The first Node command previews the changes. The second installs the orchestration skills and the panel. Add `--core-only` to install just the skills. Start a new Codex chat after installation.
 
-```sh
-codex plugin add codex-on-crack-panel@codex-on-crack
-```
+Already installed? See [refreshing a local installation](INSTALL-IN-CODEX.md) or [upgrading from Astra Flash Orchestrator](docs/UPGRADING.md).
 
-Start a fresh conversation:
+## Connect your first session
 
-> Help me plan this project. Check which models I have available, recommend
-> who should do what, and agree on the plan with me before building.
-> Connect this workspace and its runs to the Codex on Crack panel.
+In a fresh Codex chat, ask for the workspace and session you want to follow.
 
-The three core skills are **crack-plan** (plan and choose), **crack-setup**
-(configure workers with preview and undo), and **crack** (execute and review).
+> Connect this project and the current Codex session to the Codex on Crack panel. Open the panel and show me what’s running.
 
-For existing Astra Flash Orchestrator installations, read the
-[upgrade guide](docs/UPGRADING.md) before switching policies.
-Setup does not run paid model requests. Builds use the model access you authorize.
+The panel reads only the sources you register. To add a Claude Code session or specify a log yourself, follow the [registration guide](plugins/codex-on-crack-panel/README.md#register-sessions). You can also [try the panel locally](plugins/codex-on-crack-panel/README.md) with synthetic data.
 
-## What changed from Astra Flash Orchestrator?
+## Delegate a build
 
-The original package prescribed one arrangement: Astra plans and reviews, Flash
-builds. That is still a useful arrangement. Codex on Crack extends the idea to
-other configured workers, a Claude Code execution route, project-lead handoffs,
-and a panel for following and reviewing the work.
+Your selected Codex model leads the work. It can use a configured native worker, hand an assignment to Opus 5.5 through Claude Code, or do the work itself. Codex keeps host tools such as the browser available for verification.
 
-The name changed because the package is no longer tied to two models.
-It is still built around a scoped assignment and a lead checking the result.
+> Have Opus review the checkout plan. Give one worker the cart changes, then run the tests and show me the diff before we merge.
 
-## Judge the result, then the usage
+| Skill | What it does |
+| --- | --- |
+| `crack-setup` | Check available routes, preview configuration changes, and undo setup. |
+| `crack-plan` | Choose workers, define file scope, and agree on checks. |
+| `crack` | Delegate the work, collect evidence, and review the result. |
 
-Does the finished product work? Does it look right? How much repair did it need?
-Those questions come before token totals.
+Panels sharing a state directory coordinate launches and pending handoffs at the same workspace root. Use separate worktrees for parallel edits. External editors and independent processes can still change files.
 
-Moving work to another provider can preserve Codex allowance while adding costs
-elsewhere. Tokens are not weekly allowance, and subscription dollar estimates
-are not API bills. Resumed sessions may contain cumulative counters. The panel
-keeps missing information unknown rather than estimating it.
+## Read the usage meters
 
-The original usage result described a particular test. It is not a universal
-savings promise for this package or every model combination.
-[Record your own build](docs/RECORDING.md) to see what helps your work.
+Switch between **5 hours** and **Week** to see the latest available ChatGPT and Claude account readings. These percentages include other activity on the account. A missing reading means the client did not supply a usable value for that window. The panel never estimates subscription usage from token counts.
 
-## Before you use it
+[Record a build](docs/RECORDING.md) to compare results, checks and usage. Model calls use the access you authorize.
 
-This is a preview release. See [troubleshooting](docs/TROUBLESHOOTING.md) for
-setup and compatibility issues. Instructions and file scopes are not an OS sandbox.
-Your selected model, credentials, and permissions stay under your control.
-Use one active orchestration policy per task.
+## Guides
 
-[Documentation](docs/README.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) ·
-### Direct lead, external worker
+- [Workflow](docs/WORKFLOW.md) · [Model selection](docs/MODEL-SELECTION.md) · [Isolated Router workers](plugins/codex-on-crack/skills/crack/references/codex-worker.md)
+- [Panel and visual reviews](plugins/codex-on-crack-panel/README.md) · [Illustrated review walkthrough](docs/media/panel-demo.gif) · [Recovery](docs/RECOVERY.md)
+- [Selective review](plugins/codex-on-crack/skills/crack/references/selective.md) · [Worker recommendations](docs/OPTIMIZE.md) · [Adapters](docs/ADAPTERS.md) · [Test protocol](docs/LAB.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md) · [OpenCode and the original installer](INSTALL-IN-OPENCODE.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Sources](SOURCES.md)
 
-DeepSeek and other configured Router workers can run in a separate Codex CLI
-process while the lead stays directly connected to OpenAI. Only the worker
-selects the Router provider. See the [isolated worker guide](plugins/codex-on-crack/skills/crack/references/codex-worker.md)
-for prerequisites, bounded runs, usage records and tool limitations. This avoids
-making every native chat depend on the local Router. It does not establish a
-usage-saving percentage or guarantee equal build quality.
-
-
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Sources](SOURCES.md)
-
-MIT licensed. Not affiliated with OpenAI, Anthropic, or DeepSeek.
+[MIT license](LICENSE). Independent project. No affiliation with OpenAI, Anthropic, or DeepSeek.
