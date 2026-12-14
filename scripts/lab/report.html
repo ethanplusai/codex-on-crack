@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Codex on Crack · Arena study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fafaf8;color:#191c20;font:16px/1.45 'Helvetica Neue',Arial,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1140px;margin:auto;padding:0 44px 80px}header,nav,.flex,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header{height:82px;border-bottom:1px solid #dadcd9;font-weight:600;letter-spacing:-.5px}small,.sub,footer{color:#595f64;font-size:14px;letter-spacing:0;font-weight:400}i{display:inline-block;width:21px;height:19px;background:repeating-linear-gradient(90deg,#2354e7 0 5px,transparent 5px 8px);transform:skew(-20deg);margin:0 10px -3px 4px}nav{margin:36px 0 30px}button,select{appearance:none;font:inherit;background:transparent;color:inherit;border:none;cursor:pointer;font-size:14px;padding:10px 16px;border-radius:30px}select{border:1px solid #cbcece;padding-right:36px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='black'/%3E%3C/svg%3E") no-repeat right 14px center}button:hover,summary:hover{color:#2354e7}button[aria-pressed=true]{background:#1c2025;color:white}.tabs{background:#eff0ed;border-radius:30px;padding:3px}h1,h2,p{margin:0}h1{font-size:clamp(42px,5.6vw,76px);letter-spacing:-.065em;font-weight:500;line-height:1.08;max-width:1010px}b{color:#2454dc;font-weight:500}.dek{margin-top:16px;color:#50565e;font-size:19px;letter-spacing:-.4px}.visual{margin:42px 0 26px;display:grid;grid-template-columns:1.65fr 1fr;gap:44px}section{border-top:1px solid #cccfcf;padding:20px 0}h2{font-weight:500;font-size:21px;letter-spacing:-.7px;margin-bottom:5px}.bars{margin-top:28px}.bar{margin:0 0 23px}.bar strong{font-weight:500}.bar .flex{gap:5px}.track{margin-top:9px;background:#e9ebe9;height:16px;border-radius:3px;overflow:hidden}.fill{height:100%;background:#959da6;border-radius:3px}.blue{background:#2454dc}.matrix{display:grid;gap:4px;margin:30px 0 20px}.matrix span{aspect-ratio:1;border-radius:2px}.key{display:flex;flex-direction:column;gap:6px;font-size:14px}.key em{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:2px}.key strong{float:right}.gray{background:#9ca5ad}.empty{background:#e2e5e5}.loss{background:#b84c27}.insight{border-top:1px solid #cccfcf;padding:22px 0 26px;font-size:19px;letter-spacing:-.35px}.insight p{max-width:840px}details{border-top:1px solid #d6d9d9;padding:18px 0}summary{cursor:pointer;font-weight:500}details p{max-width:800px;margin-top:16px;color:#474f56}table{width:100%;border-collapse:collapse;margin:20px 0;font-size:14px}td,th{text-align:right;padding:9px 4px;border-bottom:1px solid #e3e4e2}td:first-child,th:first-child{text-align:left}footer{border-top:1px solid #ccc;padding-top:18px}footer button{padding:0;color:#2454dc}.scroll{overflow-x:auto}
+@media(max-width:720px){main{padding:0 20px 44px}.visual{grid-template-columns:1fr;gap:5px;margin-top:25px}header{height:65px}nav{margin:24px 0}button,select{font-size:13px;padding:9px 11px}select{padding-right:32px}.dek,.insight{font-size:17px}.matrix{max-width:360px}.tabs{display:flex}header small{font-size:12px}.sub{font-size:13px}}
+@media print{main{padding:0}.visual{grid-template-columns:1.65fr 1fr}*{print-color-adjust:exact}details,footer button{display:none}}
+</style><main><header><div><i></i>Codex on Crack</div><small>Arena study &nbsp; / &nbsp; 12 Dec 2026</small></header>
+<nav><div class="tabs"><button data-set="repair">JS repairs</button><button data-set="generate">Python tasks</button><button data-set="raw">Raw Python</button></div><select aria-label="Filter by package or domain" id="scope"></select></nav>
+<div aria-live="polite"><h1 id="headline"></h1><p class="dek" id="dek"></p></div>
+<div class="visual"><section><h2>Passed every hidden check</h2><p class="sub" id="sample"></p><div class="bars" id="bars"></div></section>
+<section><h2>What changed?</h2><p class="sub">First answer compared with Arena</p><div id="matrix" class="matrix" aria-hidden="true"></div><div class="key" id="key"></div></section></div>
+<div class="insight" id="insight"></div>
+<details><summary>Time, model calls and early stopping</summary><div id="resources"></div></details>
+<details><summary>Results by task</summary><div class="scroll"><table><thead><tr><th>Task</th><th>First</th><th>Vote</th><th>Arena</th><th>Checks</th></tr></thead><tbody id="list"></tbody></table></div></details>
+<details><summary>How the study worked</summary>
+<p>One local Qwen3 8B model answered each task in three fresh chats using different prompts and seeds. The first response is the solo baseline. Voting uses the most frequent exact answer. Arena picks the candidate that passed the most visible checks. Ties go to the earliest answer. Only a perfect score on the separate hidden inputs counts here.</p>
+<p>JavaScript tasks hide one operator in a short excerpt from each installed package. The model chooses from two to six options. The original package supplies expected behavior. We split inputs deterministically, using 40% rounded up for selection, then remove duplicate inputs. Only sites where at least one alternative changes a hidden output qualify. This makes the sample deliberately sensitive to operator changes. We capped each package at ten sites. Two packages exceeded execution limits during fixture construction and four contributed no qualifying sites.</p>
+<p>The Python study uses 40 independently authored expression problems, with three examples shown and six held back per task. A restricted evaluator checks values and types. The adjusted view strips one pair of surrounding backticks after a formatting issue surfaced. Raw Python shows the original scoring. Both views use the same calls.</p>
+<p>These are small, correlated tasks. The study measures candidate selection on one local model. It cannot establish savings, long-project outcomes or benefits across different providers. A scoring process timed out during the first Python run. The unfinished task restarted with the same seeds. Call totals cover complete records only.</p></details>
+<footer><span>Local study &nbsp;·&nbsp; Qwen3 8B</span><button id="export">Download selected data ↓</button></footer></main>
+<script>
+const data=DATA_HERE;
+const el=id=>document.getElementById(id),scope=el('scope'), fmt=n=>n.toLocaleString('en-US');
+let mode='repair',rows;
+const ok=(r,i)=>r.hidden[r.attempts[i].choice]===r.hiddenN
+function switchStudy(k){
+ mode=k;document.querySelectorAll('[data-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.set===mode));
+ const names=[...new Set(data[k].map(t=>t.project))].sort()
+ scope.replaceChildren(new Option('All '+names.length+(k==='repair'?' packages':' domains'),''),...names.map(n=>new Option(n,n)))
+ draw()
+}
+function draw(){
+ rows=data[mode].filter(r=>!scope.value||r.project===scope.value)
+ const n=rows.length,sum=f=>rows.reduce((v,r)=>v+Number(f(r)),0),first=sum(r=>ok(r,0)),arena=sum(r=>ok(r,r.selected)),vote=sum(r=>ok(r,r.vote)),diff=arena-first
+ el('headline').innerHTML=diff?'<b>'+Math.abs(diff)+' '+(diff>0?'more':'fewer')+'</b> '+(mode==='repair'?'repairs':'solutions')+' passed.':'Both passed <b>'+first+' of '+n+'.</b>'
+ el('dek').textContent='One answer passed '+first+' of '+n+'. Choosing by test results passed '+arena+'.'
+ el('sample').textContent=fmt(sum(r=>r.hiddenN))+' hidden inputs across '+n+' tasks'
+ const metrics=[['First answer',first],['Majority vote',vote],['Arena · test selection',arena]]
+ if(mode==='repair')metrics.push(['Try every operator',sum(r=>r.hidden[r.exhaustive]===r.hiddenN)])
+ el('bars').innerHTML=metrics.map(([label,v],i)=>'<div class="bar"><div class="flex"><strong>'+label+'</strong><span><small>'+v+' / '+n+'</small> &nbsp; '+(v/n*100).toFixed(1)+'%</span></div><div class="track"><div class="fill '+(i===2?'blue':'')+'" style="width:'+100*v/n+'%"></div></div></div>').join('')
+ const groups=[['gray','Both passed'],['blue','Only Arena passed'],['loss','Only the first passed'],['empty','Neither passed']]
+ const ids=rows.map(r=>ok(r,0)?(ok(r,r.selected)?0:2):(ok(r,r.selected)?1:3)).sort()
+ el('matrix').style.gridTemplateColumns='repeat('+(n>70?18:10)+',1fr)'
+ el('matrix').innerHTML=ids.map(i=>'<span class="'+groups[i][0]+'"></span>').join('')
+ el('key').innerHTML=groups.map(([c,label],i)=>'<div><em class="'+c+'"></em>'+label+'<strong>'+ids.filter(v=>i===v).length+'</strong></div>').join('')
+ el('insight').textContent=mode==='repair'?'With only two to six possible operators, checking every option is a practical alternative. It needs no model calls.':mode==='generate'?'Each answer was scored after removing paired backticks. Switch to Raw Python to see how much formatting mattered.':'These are the same Python answers, scored exactly as returned. Markdown around a valid expression counts as a failure.'
+ const cost=(r,k)=>r.attempts.slice(0,k).reduce((s,a)=>s+a.ms,0)
+ const stop=r=>r.attempts.findIndex(a=>a.passed===r.publicN)+1||3
+ el('resources').innerHTML='<p>One answer used '+n+' calls. Voting and Arena each used the same '+3*n+' responses. Summed request time was '+(sum(r=>cost(r,1))/1000).toFixed(1)+' seconds for first answers and '+(sum(r=>cost(r,3))/1000).toFixed(1)+' seconds for all three.</p><p>Stopping at the first perfect visible score would have used '+sum(stop)+' calls with the same selections. This is a replay estimate. Timings include queueing on shared hardware and exclude scoring.</p>'
+ const yn=b=>b?'Pass':'Fail'
+ el('list').replaceChildren(...rows.map(t=>{const tr=document.createElement('tr');for(const v of [t.id,yn(ok(t,0)),yn(ok(t,t.vote)),yn(ok(t,t.selected)),t.hiddenN])tr.insertCell().textContent=v;return tr}))
+}
+document.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>switchStudy(b.dataset.set))
+scope.onchange=draw
+el('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));a.download=mode+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+switchStudy('repair')
+</script></html>

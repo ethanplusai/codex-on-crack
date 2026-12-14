@@ -1,6 +1,6 @@
 {
   "name": "codex-on-crack-panel",
-  "version": "0.5.1",
+  "version": "0.6.0-rc.1",
   "description": "Workspaces for agent activity, recorded usage, and visual questions with feedback.",
   "author": {
     "name": "Ethan Rogers"

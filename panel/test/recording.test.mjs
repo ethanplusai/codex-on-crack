@@ -18,6 +18,7 @@ test('capture preserves frames, changed evidence and events without launching or
  const doc=JSON.parse(fs.readFileSync(config));doc.reviews[0].actual=demo.nextEvidence('design');fs.writeFileSync(config,JSON.stringify(doc));
  await r.sample();r.finish();
  const frames=fs.readFileSync(path.join(dir,'frames.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
+ assert.ok(frames.every(frame=>frame.snapshot.runs.every(run=>!('allowance' in run))));
  assert.equal(frames.length,2);assert.notEqual(frames[0].snapshot.reviews[0].evidenceHash,frames[1].snapshot.reviews[0].evidenceHash);
  assert.deepEqual(frames[1].snapshot.reviews[0].decisions,[]);
  assert.ok(fs.readdirSync(path.join(dir,'images')).length>=2);

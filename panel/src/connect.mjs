@@ -1,16 +1,20 @@
+import {claudeIdentity} from './claude-session.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {validatePanelConfig} from './config.mjs';
 const id=(prefix,s)=>prefix+crypto.createHash('sha256').update(s).digest('hex').slice(0,16);
-export function connectSession({configPath,file,workspace,label='Codex session',details=false}){
+export function connectSession({configPath,file,workspace,provider='codex',usageStream,label=provider==='claude'?'Claude Code session':'Codex session',details=false}){
  if(!file||!workspace)throw Error('--session and --workspace are required');
  const root=fs.realpathSync(workspace);const canonical=fs.realpathSync(file);
  if(path.resolve(file)!==canonical)throw Error('Session source must be canonical, not a symlink');
  const fd=fs.openSync(canonical,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
  let meta;
- try{if(!fs.fstatSync(fd).isFile())throw Error('Session must be a regular file');const b=Buffer.alloc(1024*1024);const n=fs.readSync(fd,b,0,b.length,0);meta=JSON.parse(b.subarray(0,n).toString().split('\n')[0]);}finally{fs.closeSync(fd);}
- if(meta.type!=='session_meta'||typeof meta.payload?.cwd!=='string'||fs.realpathSync(meta.payload.cwd)!==root)throw Error('Session metadata must match the selected workspace');
+ try{if(!fs.fstatSync(fd).isFile())throw Error('Session must be a regular file');const b=Buffer.alloc(1024*1024);const n=fs.readSync(fd,b,0,b.length,0);const lines=b.subarray(0,n).toString().split('\n');
+ if(provider==='claude'){
+   for(const line of lines){if(!line)continue;const row=JSON.parse(line);if(['user','assistant'].includes(row.type)){meta=row;break;}}
+ }else meta=JSON.parse(lines[0]);}finally{fs.closeSync(fd);}
+ if(provider==='claude'?!claudeIdentity(canonical,root,meta):meta.type!=='session_meta'||typeof meta.payload?.cwd!=='string'||fs.realpathSync(meta.payload.cwd)!==root)throw Error('Session metadata must match the selected workspace');
  const existed=fs.existsSync(configPath);if(existed&&fs.lstatSync(configPath).isSymbolicLink())throw Error('Refusing symlink configuration');
  const original=existed?fs.readFileSync(configPath,'utf8'):null;
  const doc=original?JSON.parse(original):{schemaVersion:1,stateDir:path.join(path.dirname(configPath),'panel-state'),workspaces:[],runs:[],reviews:[],launch:{enabled:false,profiles:[]}};
@@ -18,7 +22,8 @@ export function connectSession({configPath,file,workspace,label='Codex session',
  if(!w){w={id:id('workspace-',root),root,label:path.basename(root)};doc.workspaces.push(w);}
  doc.sessions??=[];let session=doc.sessions.find(s=>s.file===canonical);
  if(!session){session={id:id('session-',canonical),file:canonical};doc.sessions.push(session);}
- Object.assign(session,{label,workspace:w.id,details});
+ Object.assign(session,{label,workspace:w.id,details,provider});
+ if(usageStream!==undefined)session.usageStream=usageStream;
  saveConfig(configPath,original,doc);
  return {connected:true,sessionId:session.id,workspace:w.id,details,modelCalls:0};
 }

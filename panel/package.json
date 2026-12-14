@@ -1,6 +1,6 @@
 {
   "name": "codex-on-crack-panel",
-  "version": "0.5.1",
+  "version": "0.6.0-rc.1",
   "private": true,
   "type": "module",
   "description": "Opt-in build panel for codex-on-crack: local controller, localhost fallback, and an MCP Apps UI.",

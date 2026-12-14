@@ -15,23 +15,25 @@
 // The public snapshot is an allowlist: labels, codes, counters, and the
 // already-redacted activity text. No paths, prompts, transcripts, pid files,
 // control tokens, or raw summaries leave this module.
+import {windowsFor} from '../../plugins/codex-on-crack/skills/crack/scripts/lib/windows.mjs';
 import crypto from 'node:crypto';
+import {workspaceKey,assertWorkspaceFree} from './relay.mjs';
 import {SessionObserver} from './sessions.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  EXTERNAL_LEAD_MODEL, LEAD_ROUTE, cancelRun, canonicalPathSync, leadDoctor,
+  EXTERNAL_LEAD_MODEL, LEAD_ROUTE, cancelRun, leadDoctor,
 } from '../../plugins/codex-on-crack/skills/crack/scripts/lib/external-lead.mjs';
-import { isInsideRoot, validateLeadRequest } from '../../plugins/codex-on-crack/skills/crack/scripts/lib/lead-protocol.mjs';
+import { validateLeadRequest } from '../../plugins/codex-on-crack/skills/crack/scripts/lib/lead-protocol.mjs';
 import { bridgeRun } from '../../plugins/codex-on-crack/skills/crack/viewer/bridge.mjs';
 import { clean } from '../../plugins/codex-on-crack/skills/crack/viewer/src/adapter.mjs';
 import { reduceEvents, safeModelLabel } from '../../plugins/codex-on-crack/skills/crack/viewer/src/model.mjs';
 import { ID_RE } from './config.mjs';
 import { ProfileLeases } from './lease.mjs';
 import {
-  MAX_TEXT_BYTES, PanelError, appendPrivateLine, ensurePrivateDir, readImage, readVerifiedSync, resolveInside, sha256,
+  canonicalPathSync, isInsideRoot, MAX_TEXT_BYTES, PanelError, appendPrivateLine, ensurePrivateDir, readImage, readVerifiedSync, resolveInside, sha256,
   writeExclusiveSync,
 } from './paths.mjs';
 import { REVIEW_STATES, ReviewStore } from './reviews.mjs';
@@ -337,8 +339,10 @@ export class PanelController {
         models: usageModels,
         note: clean(bridged?.usage.note ?? 'No usage recorded.'),
         resumeDelta: resumeDelta?.delta?.counterKind ? { counterKind: String(resumeDelta.delta.counterKind) } : null,
-        billing: 'Subscription runs report a list-price equivalent, not a bill. Account quota is not observable here.',
+        billing: 'Subscription runs report a list-price equivalent, not a bill. Account readings are separate.',
       },
+      allowance: bridged && summary?.route === 'subscription'
+        ? windowsFor(summary.allowance, 'claude', Math.floor(now / 1000)) : [],
       agents,
       workers,
       activity,
@@ -376,7 +380,27 @@ export class PanelController {
 
   // The active or starting run of a profile: one this controller owns, or a
   // live lease held by any panel process sharing the state directory.
+  async acquireWorkspace(profile,kind) {
+    this.checkState();
+    const lease=this.leases.acquire(profile.id,{kind});
+    try {
+      const root=this.workspaces.get(profile.workspace).root;
+      lease.workspace=this.leases.acquire(workspaceKey(root),{kind});
+      const entries=this.observedSessions.filter(e=>this.sessionWorkspaces.some(w=>w.id===e.workspace && w.root===root));
+      if(entries.length) {
+        const runs=await this.sessionObserver.snapshot(this.observedSessions,this.sessionWorkspaces,this.clock);
+        assertWorkspaceFree(this,runs,root);
+      }
+      return lease;
+    } catch(error) {this.leases.release(lease);throw error;}
+  }
+
   activeForProfile(profileId, { ignoreLease = null } = {}) {
+    const profile=this.profiles.get(profileId);
+    if(profile) {
+      const peer=this.leases.holder(workspaceKey(this.workspaces.get(profile.workspace).root));
+      if(peer?.live && (!ignoreLease?.workspace || peer.token!==ignoreLease.workspace.token)) return peer.runId??'starting';
+    }
     for (const [runId, owned] of this.owned) if (owned.profileId === profileId && !owned.exited) return runId;
     const holder = this.leases.holder(profileId);
     if (holder?.live && (ignoreLease === null || holder.token !== ignoreLease.token)) return holder.runId ?? 'starting';
@@ -530,7 +554,7 @@ export class PanelController {
       } : { sha256: request.sha256, problems: request.problems.slice(0, 8) },
       prompt: { sha256: prompt.sha256, bytes: prompt.bytes },
       deadlineSeconds: profile.deadlineSeconds,
-      notice: 'Starts one official Claude Code session on your subscription login. The reported cost is a list-price equivalent, not a bill; account quota is not visible here.',
+      notice: 'Starts one official Claude Code session on your subscription login. The reported cost is a list-price equivalent, not a bill; account usage may be reported after completion.',
     };
   }
 
@@ -598,7 +622,7 @@ export class PanelController {
     if (confirm !== true) throw new PanelError('confirmation_required', 'Launching requires explicit confirmation.', 400);
     // Taken synchronously before any await: a second launch or resume of this
     // profile, here or in another panel process, is refused from now on.
-    const lease = this.leases.acquire(profile.id, { kind: 'run' });
+    const lease = await this.acquireWorkspace(profile,'run');
     try {
       // Gate evidence is hashed from disk now, not taken from a cache.
       const state = await this.profileState(profile, await this.reviews.snapshot({ fresh: true }), { ignoreLease: lease });
@@ -703,7 +727,7 @@ export class PanelController {
     const profile = this.getProfile(run.profileId);
     // The same lease as launch: a resume and a launch of one profile (here or
     // in another panel process) cannot both start.
-    const lease = this.leases.acquire(profile.id, { kind: 'resume' });
+    const lease = await this.acquireWorkspace(profile,'resume');
     try {
       let resume = await this.resumeActions(run, { ignoreLease: lease });
       if (!resume.allowed) throw new PanelError('resume_refused', resume.reason, 403);

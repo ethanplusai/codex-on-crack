@@ -4,7 +4,7 @@ import { routerProvider } from './catalog.mjs';
 
 function fail(message) {
   throw new CrackError('provider_incompatible', message,
-    'Use an already compatible parent profile. This package never rewrites providers, endpoints, or authentication.');
+    'Keep the lead provider unchanged. For a Router worker under a direct OpenAI lead, use the isolated worker.mjs adapter documented in references/codex-worker.md; native child agents inherit the parent provider.');
 }
 function loopback(value) {
   try {

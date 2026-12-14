@@ -27,6 +27,7 @@ import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from '@model
 import { OpenAIExtensions, OpenAIUiResourceMetadataSchema, OpenAIUiToolMetadataSchema } from '@openai/mcp-extensions/server';
 import { z } from 'zod';
 import { ID_RE, loadPanelConfig } from '../config.mjs';
+import { restoreRelays, updateRelay } from '../relay.mjs';
 import { PanelController } from '../controller.mjs';
 import { createDemo } from '../demo.mjs';
 import { PanelError } from '../paths.mjs';
@@ -36,7 +37,7 @@ import { cleanLabel, selectionFacts } from '../ui/integration.mjs';
 export const PANEL_URI = 'ui://codex-on-crack-panel/panel-v3';
 export const MENTION_SCHEME = 'crack-panel';
 export const SERVER_NAME = 'codex-on-crack-panel';
-export const SERVER_VERSION = '0.5.1';
+export const SERVER_VERSION = '0.6.0-rc.1';
 const MAX_MCP_IMAGE = 4 * 1024 * 1024;
 const NONCE_TTL_MS = 12 * 60 * 60 * 1000;
 const MAX_MENTIONS = 8;
@@ -158,7 +159,7 @@ export function createPanelServer({ configPath, leadCli, loadConfig = loadPanelC
       const current=loadConfig(configPath);
       real.refreshSources(current);
     } catch { /* Keep the last valid registrations; source failures remain visible. */ }
-    return real.snapshot();
+    return restoreRelays(real,await real.snapshot());
   };
   // View preferences live with the real controller's state; without a
   // configuration they are the defaults and cannot be saved.
@@ -280,6 +281,20 @@ export function createPanelServer({ configPath, leadCli, loadConfig = loadPanelC
   registerAppTool(server, 'panel_state', {
     title: 'Panel state', description: 'Current panel snapshot.', inputSchema: demoFlag, annotations: readOnly, _meta: appOnly(),
   }, async ({ demo: useDemo }) => guarded(async () => ok({ snapshot: await snapshot(useDemo === true), preferences: preferences() }, 'Panel state.')));
+
+  registerAppTool(server, 'panel_relay', {
+    title:'Track a thread request', description:'Reserve, acknowledge or dismiss a local request fingerprint.',
+    inputSchema:{
+      ...nonceField, demo:z.literal(false), action:z.enum(['reserve','accept','dismiss']),
+      target:z.string().regex(/^session-[a-f0-9]{16}$/), runId:z.string().regex(ID_RE),
+      workspaceId:z.string().regex(ID_RE), last:z.string().max(64),
+      digest:z.string().regex(/^[a-f0-9]{64}$/), previous:z.string().regex(/^[a-f0-9]{64}$/).nullable(),
+    }, _meta:appOnly(),
+  }, async ({nonce,...request})=>guarded(async()=>{
+    requireNonce(nonce);
+    await updateRelay(controllerFor(false),request);
+    return ok({tracked:request.action!=='dismiss'},'Request tracking updated.');
+  }));
 
   registerAppTool(server, 'panel_artifact', {
     title: 'Review image', description: 'One evidence image for a registered review.',

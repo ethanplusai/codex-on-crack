@@ -94,6 +94,8 @@ async function mounted(t, { capabilities = {}, hostContext = {}, preferences = n
     panel.stop();
     await app.close();
   });
+  await until(() => window.document.querySelector('.focus-view, .tabs'), 'initial destination renders');
+  window.document.querySelector('[data-key="open-details"]')?.click();
   await until(() => window.document.querySelector('.tab'), 'the view renders');
   return { window, bridge, calls, controller, demo, panel, host: transport.host };
 }

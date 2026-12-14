@@ -23,7 +23,7 @@ const USAGE = `Usage:
   panel serve [--config FILE | --demo] [--port N]
   panel mcp   [--config FILE]
   panel check [--config FILE]
-  panel connect --session FILE --workspace DIR [--label TEXT] [--details] [--config FILE]
+  panel connect [--provider codex|claude] [--usage-stream FILE] --session FILE --workspace DIR [--label TEXT] [--details] [--config FILE]
   panel record --out NEW_DIR [--config FILE] [--sources FILE] [--details] [--interval MS] [--once]
   panel ask --workspace DIR --id QUESTION_ID --question TEXT [--label TEXT] [--file IMAGE] [--config FILE]
   panel checkpoint --recording DIR --file JSON
@@ -48,7 +48,7 @@ function parse(argv) {
     strict: true,
     allowPositionals: false,
     options: {
-      id:{type:'string'},question:{type:'string'},session: {type:'string'},workspace:{type:'string'},label:{type:'string'},out: { type: 'string' }, sources: { type: 'string' }, recording: { type: 'string' }, file: { type: 'string' }, interval: { type: 'string' }, once: { type: 'boolean' }, details: { type: 'boolean' }, images: { type: 'boolean' }, config: { type: 'string' }, demo: { type: 'boolean' }, port: { type: 'string' }, help: { type: 'boolean' },
+      'usage-stream':{type:'string'},provider:{type:'string'},id:{type:'string'},question:{type:'string'},session: {type:'string'},workspace:{type:'string'},label:{type:'string'},out: { type: 'string' }, sources: { type: 'string' }, recording: { type: 'string' }, file: { type: 'string' }, interval: { type: 'string' }, once: { type: 'boolean' }, details: { type: 'boolean' }, images: { type: 'boolean' }, config: { type: 'string' }, demo: { type: 'boolean' }, port: { type: 'string' }, help: { type: 'boolean' },
     },
   }).values;
 }
@@ -138,7 +138,7 @@ export async function main(argv = process.argv.slice(2)) {
     return 0;
   }
   if(command==='ask'){process.stdout.write(JSON.stringify(askQuestion({...values,configPath:values.config??defaultConfigPath()}))+'\n');return 0;}
-  if(command==='connect'){process.stdout.write(JSON.stringify(connectSession({configPath:values.config??defaultConfigPath(),file:values.session,workspace:values.workspace,label:values.label,details:values.details===true}))+'\n');return 0;}
+  if(command==='connect'){process.stdout.write(JSON.stringify(connectSession({configPath:values.config??defaultConfigPath(),file:values.session,provider:values.provider,usageStream:values["usage-stream"],workspace:values.workspace,label:values.label,details:values.details===true}))+'\n');return 0;}
   if(command==='checkpoint') {
     if(!values.recording||!values.file)throw Error('--recording and --file are required');
     addCheckpoint(values.recording,values.file);process.stdout.write('Checkpoint recorded locally.\n');return 0;

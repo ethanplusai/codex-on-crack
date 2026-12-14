@@ -554,6 +554,47 @@ function protocolError(code, message, hint = null) {
 
 // ../plugins/codex-on-crack/skills/crack/scripts/lib/external-lead.mjs
 import crypto from "node:crypto";
+
+// ../plugins/codex-on-crack/skills/crack/scripts/lib/windows.mjs
+function requireValid(value, message) {
+  if (!value) throw Error(message);
+}
+function validate(row) {
+  requireValid(
+    row && ["codex", "claude"].includes(row.provider) && Number.isSafeInteger(row.observedAt) && row.observedAt > 0 && Number.isSafeInteger(row.resetsAt) && row.resetsAt > row.observedAt && Number.isSafeInteger(row.minutes) && row.minutes > 0 && row.resetsAt - row.observedAt <= row.minutes * 60 && Number.isFinite(row.used) && row.used >= 0 && row.used <= 100,
+    "Missing, expired or invalid subscription window"
+  );
+  return row;
+}
+function claude(event, observedAt) {
+  const info = event?.rate_limit_info;
+  requireValid(event?.type === "rate_limit_event" && info?.isUsingOverage === false && info.status === "allowed", "No confirmed included Claude usage");
+  const rows = [];
+  for (const [name, minutes] of [["seven_day", 10080], ["five_hour", 300]]) {
+    const w = info.unifiedWindows?.[name];
+    if (!w) continue;
+    requireValid(Number.isFinite(w.utilization) && w.utilization >= 0 && w.utilization <= 1, "Invalid utilization");
+    rows.push(validate({
+      provider: "claude",
+      observedAt,
+      minutes,
+      resetsAt: w.resetsAt,
+      used: Math.round(w.utilization * 1e8) / 1e6
+    }));
+  }
+  requireValid(rows.length, "No Claude usage windows");
+  return rows;
+}
+function accumulate(previous, next) {
+  return next.map((row) => {
+    const last = previous?.find((w) => w.provider === row.provider && w.minutes === row.minutes);
+    if (!last || last.resetsAt !== row.resetsAt || last.used > row.used || last.observedAt > row.observedAt) return row;
+    const { observedAt, resetsAt, used } = last.baseline ?? last;
+    return observedAt < row.observedAt ? { ...row, baseline: { observedAt, resetsAt, used } } : row;
+  });
+}
+
+// ../plugins/codex-on-crack/skills/crack/scripts/lib/external-lead.mjs
 import { spawn } from "node:child_process";
 import fs2 from "node:fs";
 import fsp from "node:fs/promises";
@@ -797,7 +838,13 @@ var LeadStreamSummarizer = class {
       this.uuids.add(rec.uuid);
     }
     const source = typeof rec.timestamp === "string" && Number.isFinite(Date.parse(rec.timestamp)) ? { at: new Date(rec.timestamp).toISOString(), atSource: "stream" } : { at: receivedAt, atSource: "receive-time" };
-    if (rec.type === "system") this.#system(rec, source);
+    if (rec.type === "rate_limit_event") {
+      try {
+        this.allowance = accumulate(this.allowance, claude(rec, Math.floor(Date.parse(receivedAt) / 1e3)));
+      } catch {
+        this.allowance = [];
+      }
+    } else if (rec.type === "system") this.#system(rec, source);
     else if (rec.type === "assistant") this.#assistant(rec, source);
     else if (rec.type === "user") this.#user(rec, source);
     else if (rec.type === "result") this.#result(rec);
@@ -1076,6 +1123,7 @@ var LeadStreamSummarizer = class {
     this.terminalEvents = null;
     return {
       schemaVersion: SCHEMA_VERSION,
+      ...this.allowance?.length ? { allowance: this.allowance } : {},
       ok,
       route: LEAD_ROUTE,
       routeKind: LEAD_ROUTE_KIND,
@@ -1320,6 +1368,20 @@ function timingSafeEqualStrings(a, b) {
   if (left.length !== right.length) return false;
   return crypto.timingSafeEqual(left, right);
 }
+async function publishLeadRecord(file, data) {
+  const temp = path2.join(path2.dirname(file), ".record-" + crypto.randomUUID());
+  const handle = await fsp.open(temp, "wx", 384);
+  try {
+    try {
+      await handle.writeFile(data);
+    } finally {
+      await handle.close();
+    }
+    await fsp.link(temp, file);
+  } finally {
+    await fsp.unlink(temp);
+  }
+}
 async function runExternalLead(options = {}) {
   const {
     workspace,
@@ -1462,7 +1524,7 @@ async function runExternalLead(options = {}) {
     onCancel: () => stopper.stop()
   });
   if (child.pid) {
-    await fsp.writeFile(files.pid, `${JSON.stringify({
+    await publishLeadRecord(files.pid, `${JSON.stringify({
       runner: RUN_MARKER,
       runnerVersion: RUN_RECORD_VERSION,
       invocationId,
@@ -1479,9 +1541,9 @@ async function runExternalLead(options = {}) {
       workspace: realWorkspace,
       argv: [claudeBin, ...args]
     }, null, 2)}
-`, { flag: "wx", mode: 384 });
+`);
   }
-  await fsp.writeFile(files.run, `${JSON.stringify({
+  await publishLeadRecord(files.run, `${JSON.stringify({
     schemaVersion: RUN_RECORD_VERSION,
     invocationId,
     mode,
@@ -1501,7 +1563,7 @@ async function runExternalLead(options = {}) {
     profileTransition: profileTransition === null ? null : { ...profileTransition },
     startedAt: startedAt.toISOString()
   }, null, 2)}
-`, { flag: "wx", mode: 384 });
+`);
   const splitter = new LineSplitter((line) => {
     summarizer.pushLine(line);
     try {
@@ -1601,8 +1663,8 @@ async function runExternalLead(options = {}) {
     resumeProfile: summarizer.requiredMcpTools,
     files: { stdout: files.stdout, stderr: files.stderr, pid: child.pid ? files.pid : null, run: files.run }
   };
-  await fsp.writeFile(files.summary, `${JSON.stringify(summary, null, 2)}
-`, { flag: "wx", mode: 384 });
+  await publishLeadRecord(files.summary, `${JSON.stringify(summary, null, 2)}
+`);
   await Promise.all([endStream(eventsFile), endStream(publicEventsFile)]);
   return summary;
 }
@@ -1692,7 +1754,7 @@ async function waitFor(predicate, timeoutMs) {
 function leadDoctor({ baseEnv = process.env, home = null } = {}) {
   const nodeVersion = process.versions.node;
   const nodeMajor = Number(nodeVersion.split(".")[0]);
-  const claude = findOnPath("claude", baseEnv.PATH ?? "");
+  const claude2 = findOnPath("claude", baseEnv.PATH ?? "");
   const dependencies = [
     {
       name: "node",
@@ -1703,9 +1765,9 @@ function leadDoctor({ baseEnv = process.env, home = null } = {}) {
     {
       name: "claude",
       required: true,
-      status: claude === null ? "unavailable" : "available-unverified",
-      path: claude,
-      detail: claude === null ? "Official Claude Code CLI not found on PATH. Install and log in with the Claude subscription before launch." : "CLI found. Its version, login and serving model are only verifiable by a run."
+      status: claude2 === null ? "unavailable" : "available-unverified",
+      path: claude2,
+      detail: claude2 === null ? "Official Claude Code CLI not found on PATH. Install and log in with the Claude subscription before launch." : "CLI found. Its version, login and serving model are only verifiable by a run."
     },
     {
       name: "control-endpoint",

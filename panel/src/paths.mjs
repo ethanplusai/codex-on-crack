@@ -8,8 +8,66 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { canonicalPathSync } from '../../plugins/codex-on-crack/skills/crack/scripts/lib/external-lead.mjs';
-import { isInsideRoot } from '../../plugins/codex-on-crack/skills/crack/scripts/lib/lead-protocol.mjs';
+import { normalizePath } from '../../plugins/codex-on-crack/skills/crack/scripts/lib/lead-protocol.mjs';
+
+// The external lead protocol uses POSIX paths. Panel state also lives on
+// Windows. Reject drive-relative paths, device namespaces, alternate data
+// streams and aliases that Windows might silently map to a different file.
+export function normalizePanelPath(value, api = path) {
+  if (typeof value !== 'string' || value.includes('\0') || !api.isAbsolute(value)) return null;
+  if (api.sep === '/') return normalizePath(value);
+  const input = value.replaceAll('/', '\\');
+  const root = api.parse(input).root;
+  if (!/^[a-z]:\\$/i.test(root) && !/^\\\\[^\\:?.][^\\:?]*\\[^\\:?.][^\\:?]*\\?$/.test(root)) return null;
+  const components = [];
+  for (const part of input.slice(root.length).split('\\')) {
+    if (!part || part === '.') continue;
+    if (part === '..') {
+      if (!components.length) return null;
+      components.pop();
+    } else {
+      if (/[:*?"<>|\x00-\x1f]|[ .]$/.test(part) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part)) return null;
+      components.push(part);
+    }
+  }
+  return api.join(root, ...components);
+}
+
+// Resolve existing ancestors, including junctions, before testing containment.
+// Missing leaves are retained so readers can report an absent artifact.
+export function canonicalPathSync(value) {
+  let current = normalizePanelPath(value);
+  if (current === null) return null;
+  const tail = [];
+  for (;;) {
+    try {
+      return normalizePanelPath(path.join(fs.realpathSync(current), ...tail.reverse()));
+    } catch (error) {
+      if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') return null;
+      // A dangling link is an existing redirect, never a missing segment.
+      try { if (fs.lstatSync(current, { throwIfNoEntry: false })?.isSymbolicLink()) return null; }
+      catch { return null; }
+      const parent = path.dirname(current);
+      if (parent === current) return null;
+      tail.push(path.basename(current));
+      current = parent;
+    }
+  }
+}
+
+// Component equality is intentionally case-sensitive, even on Windows where
+// individual directories can opt in to case-sensitive names.
+export function isInsideRoot(root, candidate, api = path) {
+  const base = normalizePanelPath(root, api);
+  let current = normalizePanelPath(candidate, api);
+  if (base === null || current === null) return false;
+  while (current !== base) {
+    const parent = api.dirname(current);
+    if (current === parent) return false;
+    current = parent;
+  }
+  return true;
+}
 
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export const MAX_TEXT_BYTES = 256 * 1024;
@@ -34,7 +92,7 @@ export function resolveInside(roots, candidate) {
 }
 
 export function canonicalDirectory(value) {
-  if (typeof value !== 'string' || !path.isAbsolute(value)) return null;
+  if (normalizePanelPath(value) === null) return null;
   try {
     const real = fs.realpathSync(value);
     return fs.statSync(real).isDirectory() ? real : null;
@@ -130,10 +188,16 @@ export function ensurePrivateDir(dir, { create = true } = {}) {
 // Append one line to a controller state file without following a symlink and
 // without writing through a hard link to some other file.
 export function appendPrivateLine(file, line) {
+  // O_NOFOLLOW is unavailable on Windows. Check the actual directory entry
+  // before opening and match it to the descriptor again before writing.
+  const before = fs.lstatSync(file, { throwIfNoEntry: false });
+  if (before?.isSymbolicLink()) throw new PanelError('ELOOP', 'Refusing a symlinked state file.', 500);
+  if (before && !before.isFile()) throw new PanelError('state_invalid', 'Unsafe state file.', 500);
   const fd = fs.openSync(file, APPEND_FLAGS, 0o600);
   try {
     const stat = fs.fstatSync(fd);
-    if (!stat.isFile() || stat.nlink !== 1) throw new PanelError('state_invalid', 'A panel state file is not a private regular file.', 500);
+    const entry = fs.lstatSync(file);
+    if (!entry.isFile() || stat.dev !== entry.dev || stat.ino !== entry.ino || !stat.isFile() || stat.nlink !== 1) throw new PanelError('state_invalid', 'A panel state file is not a private regular file.', 500);
     fs.writeSync(fd, line);
   } finally {
     fs.closeSync(fd);

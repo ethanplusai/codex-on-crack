@@ -1,3 +1,4 @@
+import {accumulate,sessionWindows} from '../../scripts/lib/windows.mjs';
 import {createHash} from 'node:crypto';
 import {validateEvent,validateEnvelope,USAGE_KEYS} from './model.mjs';
 // A display allowlist, not a transcript exporter. Detailed text is explicitly opt-in.
@@ -19,6 +20,52 @@ function projectUsage(src,details) {
 }
 export class Adapter {
   constructor({source,details=false,normalized=false}){this.normalized=normalized;this.source=source;this.details=details;this.id=null;this.parent=null;this.calls=new Map();this.completed=new Set();this.seq=0;this.events=[];this.errors=0;this.unknown=0;this.lastTimestamp=null}
+  // Keep only a bounded digest and outcome. The matching message starts
+  // with a fresh random tag so identical tasks still have distinct receipts.
+  receipts = new Map();
+  observeRelay(p) {
+    if (p.type==='task_started') {
+      this.relayTurn = typeof p.turn_id==='string' && p.turn_id ? {id:p.turn_id} : null;
+      return;
+    }
+    const turn=this.relayTurn;
+    if (!turn) return;
+    const item=p.type==='item_completed' && p.item?.type==='UserMessage' ? p.item : null;
+    if (p.type==='user_message' || item) {
+      const text=item ? (Array.isArray(item.content) && item.content.length===1 &&
+        item.content[0]?.type==='text' ? item.content[0].text : null) : p.message;
+      const key=typeof text==='string' && text.length<=1000 && /^\[relay:[a-f0-9]{32}\] \S/.test(text)
+        ? createHash('sha256').update(text).digest('hex') : null;
+      if ((p.turn_id!=null && p.turn_id!==turn.id) || (item && !p.turn_id)) {
+        this.relayTurn=null;
+        return;
+      }
+      // Some versions emit both representations for a single user input.
+      if (turn.key && turn.key===key && turn.seen!==p.type && !turn.mirrored) {
+        turn.mirrored=true;
+        return;
+      }
+      if (turn.seen) {
+        this.relayTurn=null;
+        return;
+      }
+      turn.seen=p.type;
+      if (!key) return;
+      if (this.receipts.has(key)) {
+        this.receipts.set(key,'duplicate');
+        return;
+      }
+      turn.key=key;
+      this.receipts.set(key,'received');
+      if (this.receipts.size>16) this.receipts.delete(this.receipts.keys().next().value);
+    }
+    if (p.type==='task_complete'||p.type==='turn_aborted') {
+      this.relayTurn=null;
+      if (!turn.key || p.turn_id!==turn.id) return;
+      this.receipts.set(turn.key,p.type==='turn_aborted'?'cancelled':p.error!=null?'failed':
+        typeof p.last_agent_message==='string' && p.last_agent_message.trim()?'replied':'ended');
+    }
+  }
   ingest(r,line){
     // Incoming metadata may be typed; validate the envelope, project the supported fields, then validate the projection.
     if(this.normalized){try{validateEnvelope(r);
@@ -33,9 +80,13 @@ export class Adapter {
     }catch{this.errors++}return}
     const p=r?.payload||{};this.seq=line;const at=r.timestamp||p.timestamp;this.lastTimestamp=at||this.lastTimestamp;
     if(r.type==='session_meta'){
-      this.id=p.id||p.session_id;
+      // Child rollouts may replay one or more ancestors' session metadata.
+      // Keep the first valid identity and its spawn path for all subsequent events.
+      if(this.id)return;
+      const id=p.id||p.session_id;
+      if(typeof id!=='string'||!id.trim()){this.errors++;return}
+      this.id=id;
       const sub=p.source?.subagent;this.agentPath=sub?.thread_spawn?.agent_path||sub?.spawn?.agent_path;this.parent=p.parent_session_id||sub?.thread_spawn?.parent_thread_id||sub?.spawn?.parent_thread_id||null;
-      if(typeof this.id!=='string'){this.errors++;return}
       this.emit('agent.created',{title:this.parent?'Worker':'Lead'},at);
       return;
     }
@@ -47,6 +98,7 @@ export class Adapter {
       this.tokenCount(p.thread_token_usage,at);return;
     }
     if(r.type==='event_msg'){
+      this.observeRelay(p);
       const item=p.item;
       if(p.type==='item_completed'&&item&&['CommandExecution','McpToolCall','Extension','FileChange'].includes(item.type)&&!this.completed.has(item.id)){
         this.completed.add(item.id);
@@ -54,16 +106,19 @@ export class Adapter {
         this.emit('tool.finished',{text:`${label}: ${clean(String(item.status??'recorded'))}${Number.isInteger(item.exit_code)?` (exit ${item.exit_code})`:''}`},at);
       }
 
-      const map={task_started:'agent.started',task_complete:'agent.returned',turn_aborted:'agent.cancelled'};
+      const map={task_started:'agent.started',task_complete:p.error!=null?'agent.failed':'agent.returned',turn_aborted:'agent.cancelled'};
       if(map[p.type])this.emit(map[p.type],{},at);
-      if(p.type==='token_count')this.tokenCount(p.info?.total_token_usage,at);
+      if(p.type==='token_count'){
+        if(p.rate_limits?.limit_id==='codex')this.allowance=accumulate(this.allowance,sessionWindows(p.rate_limits,at));
+        this.tokenCount(p.info?.total_token_usage,at);
+      }
       return;
     }
     if(r.type!=='response_item')return;
     // No reasoning, prompts, tool arguments, tool output bodies or transcript history.
     if(['function_call','custom_tool_call'].includes(p.type)){
       const name=(p.name||'').split(/[.:]/).at(-1);
-      this.calls.set(p.call_id,{name,args:name==='spawn_agent'?(json(p.arguments)||{}):{}});
+      this.calls.set(p.call_id,{name,lead:this.model,args:name==='spawn_agent'?(json(p.arguments)||{}):{}});
       if(name==='update_plan'){
         const args=json(p.arguments);if(Array.isArray(args?.plan))this.emit('plan.updated',{steps:args.plan.map((s,i)=>({step:this.details?clean(s.step,true):`Plan step ${i+1}`,status:s.status}))},at);
       }
@@ -73,7 +128,11 @@ export class Adapter {
     }
     if(['function_call_output','custom_tool_call_output'].includes(p.type)&&this.calls.has(p.call_id)){
       const call=this.calls.get(p.call_id);this.calls.delete(p.call_id);if(!this.completed.has(p.call_id)){this.completed.add(p.call_id);this.emit('tool.finished',{text:`${clean(call.name)||'Tool'} finished`},at);}if(call.name!=='spawn_agent')return;const out=json(p.output);const id=out?.agent_id||out?.agentId||(typeof out?.task_name==='string'?`task:${out.task_name}`:null);
-      if(typeof id==='string')this.emit('agent.created',{title:this.details?clean(call.args.task_name)||'Worker':'Worker',...(this.details?{assignment:clean(call.args.message,true)}:{})},at,id,this.id);
+      if(typeof id==='string'){
+        this.delegators ??= new Map();
+        this.delegators.set(id,call.lead);
+        this.emit('agent.created',{title:this.details?clean(call.args.task_name)||'Worker':'Worker',...(this.details?{assignment:clean(call.args.message,true)}:{})},at,id,this.id);
+      }
       return;
     }
     if(p.type==='message'&&['assistant','user'].includes(p.role)){

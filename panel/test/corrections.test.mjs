@@ -367,3 +367,45 @@ test('approval of evidence that later changes is not reused for a different imag
   assert.equal(review.state, 'ready_for_review');
   assert.equal((await controller.snapshot()).profiles[0].gate.satisfied, false);
 });
+
+test('two launch profiles cannot edit one workspace concurrently across processes',async t=>{
+  const ws=await workspace(t);
+  const cfg=ungated(ws,doc=>doc.launch.profiles.push({...doc.launch.profiles[0],id:'alternate'}));
+  const a=make(t,cfg),b=make(t,cfg);
+  const lease=await a.acquireWorkspace(a.getProfile('impl'),'run');
+  try {
+    const other=b.getProfile('alternate');
+    await assert.rejects(b.acquireWorkspace(other,'resume'),{code:'already_running'});
+    assert.equal(b.leases.holder('alternate'),null);
+    assert.equal((await b.launchPreview('alternate')).profile.launch.allowed,false);
+  } finally {a.leases.release(lease);}
+  const after=await b.acquireWorkspace(b.getProfile('alternate'),'resume');
+  b.leases.release(after);
+});
+
+test('workspace lock serializes relays to different threads and launch profiles until a receipt or dismissal',async t=>{
+ const {updateRelay}=await import('../src/relay.mjs');
+ const ws=await workspace(t);
+ const now=new Date().toISOString();
+ const row=(type,payload)=>JSON.stringify({timestamp:now,type,payload})+'\n';
+ const cfg=ungated(ws,doc=>{
+   doc.sessions=['a','b'].map(id=>{
+     const file=path.join(ws.base,id+'.jsonl');
+     fs.writeFileSync(file,row('session_meta',{id,cwd:ws.root})+row('event_msg',{type:'task_complete'}));
+     return {id,file,workspace:'work'};
+   });
+ });
+ const a=make(t,cfg), b=make(t,cfg);
+ const requests=(await a.snapshot()).runs.map(r=>({action:'reserve',runId:r.id,target:r.agents[0].id,
+   digest:r.id.repeat(64),last:now,workspaceId:'work',previous:null}));
+ const race=await Promise.allSettled([updateRelay(a,requests[0]),updateRelay(b,requests[1])]);
+ assert.equal(race.filter(x=>x.status==='fulfilled').length,1);
+ const winner=requests[race.findIndex(x=>x.status==='fulfilled')];
+ await assert.rejects(b.acquireWorkspace(b.getProfile('impl'),'resume'),{code:'workspace_busy'});
+ await updateRelay(a,{...winner,action:'dismiss'});
+ const lease=await b.acquireWorkspace(b.getProfile('impl'),'resume');
+ try{await assert.rejects(updateRelay(a,winner),{code:'already_running'});}
+ finally{b.leases.release(lease);}
+ fs.appendFileSync(cfg.sessions[1].file,row('event_msg',{type:'task_started'}));
+ await assert.rejects(updateRelay(a,requests[0]),{code:'workspace_busy'});
+});

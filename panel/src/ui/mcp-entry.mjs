@@ -9,7 +9,7 @@ import { bindHost, createHost } from './host.mjs';
 import { mountPanel } from './panel.mjs';
 
 // The view declares the display modes it lays out for; the host decides.
-const app = new App({ name: 'codex-on-crack-panel', version: '0.5.1' }, { availableDisplayModes: ['inline', 'fullscreen'] });
+const app = new App({ name: 'codex-on-crack-panel', version: '0.6.0-rc.1' }, { availableDisplayModes: ['inline', 'fullscreen'] });
 const openaiExtensions = new OpenAIExtensions(app);
 
 let demo = false;
@@ -53,6 +53,9 @@ const transport = {
     const image = await tool('panel_artifact', { demo, reviewId, side, ...(/^[0-9a-f]{64}$/.test(hash ?? '') ? { sha256: hash } : {}) });
     if (!/^image\/(png|jpeg|gif|webp)$/.test(image.type)) throw new ToolError('unsupported_image', 'Unsupported image type.');
     return `data:${image.type};base64,${image.base64}`;
+  },
+  async relay(body) {
+    return tool('panel_relay',{...body,demo,nonce:await session()});
   },
   async decide(body) {
     return tool('panel_decide', { ...body, demo, nonce: await session() });

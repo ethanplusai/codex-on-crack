@@ -30,7 +30,7 @@ did not create or that you edited, and never commit, push, or deploy.
 reads only the workspaces, run directories, and images its `panel.json` names,
 resolving real paths inside registered roots and re-verifying each file through
 its open descriptor (no symlinks, size limits, regular files only). It writes
-only its own state directory (review records, launch history, profile leases,
+only its own state directory (review records, launch history, profile and workspace leases, request fingerprints,
 and copies of the exact confirmed launch/resume inputs) and, when you enable
 launching and confirm a launch, a new run directory through `lead.mjs`. The
 localhost panel binds `127.0.0.1` behind a per-launch token with Host/Origin

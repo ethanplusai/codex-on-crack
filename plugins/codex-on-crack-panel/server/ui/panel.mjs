@@ -73,6 +73,7 @@ const unknown = (text = 'unknown') => h('span', { class: 'unknown', text });
 const RUN_STATE = {
   idle: ['Between turns', ''], observed: ['Observed', ''],
   completed: ['Completed', ''],
+  timed_out: ['Timed out', 'bad'], cancelled: ['Cancelled', 'warn'],
   failed: ['Failed', 'bad'],
   running: ['Running', 'live'],
   'running-observed': ['Running · observed', 'live'],
@@ -146,7 +147,7 @@ function icon(name, cls = '') {
   path.setAttribute('d', ICONS[name] ?? ICONS.layers); svg.append(path); return svg;
 }
 function modelName(model) {
-  return ({'gpt-6-astra':'Astra', 'gpt-6-sol':'Sol 6', 'claude-opus-5-5':'Opus 5.5', 'deepseek/deepseek-v4.1-flash':'Flash 4.1'})[model] ?? model ?? 'Not reported';
+  return ({'gpt-6.3-astra':'Astra 6.3','gpt-6-astra':'Astra', 'gpt-6-sol':'Sol 6', 'claude-opus-5-5':'Opus 5.5', 'deepseek/deepseek-v4.1-flash':'Flash 4.1'})[model] ?? model ?? 'Not reported';
 }
 
 // ---------------------------------------------------------------- app
@@ -156,6 +157,7 @@ export function mountPanel(root, transport) {
     snapshot: null,
     signature: '',
     view: 'overview',
+    focus: true,
     runId: null,
     reviewId: null,
     projectId: null,
@@ -165,6 +167,7 @@ export function mountPanel(root, transport) {
     connection: 'connecting',
     lastOk: null,
     error: null,
+    trackedOnly: false,
     drafts: new Map(),
     images: new Map(),
     imageNodes: new Map(),
@@ -224,6 +227,7 @@ export function mountPanel(root, transport) {
     if (['overview', 'review', 'usage'].includes(route.view)) ui.view = route.view;
     if (route.runId) {ui.runId = route.runId;ui.projectId=s.runs.find(r=>r.id===route.runId)?.workspaceId??null;}
     if (route.reviewId) {ui.reviewId = route.reviewId;ui.projectId=s.reviews.find(r=>r.id===route.reviewId)?.workspaceId??null;ui.reviewFilter='all';}
+    ui.focus = false;
     ui.touched.view = true;
     render();
     return true;
@@ -258,12 +262,17 @@ export function mountPanel(root, transport) {
   async function refresh({ force = false } = {}) {
     try {
       const next = await transport.state();
+      const reconnected = ui.connection === 'lost';
       ui.connection = 'live';
       ui.lastOk = new Date();
       ui.error = null;
       const prefsChanged = applyPreferences(transport.preferences?.());
-      const signature = JSON.stringify({ ...next, generatedAt: null });
-      if (force || prefsChanged || signature !== ui.signature) {
+      // Age out idle targets even when the source stops emitting events.
+      const signature = JSON.stringify({ ...next, generatedAt: null, staleSources:next.runs?.map(r=>{
+        const age=Date.parse(next.generatedAt)-Date.parse(r.agents.find(a=>a.isSource)?.last);
+        return age>=0 && age<=600000;
+      }) });
+      if (force || reconnected || prefsChanged || Date.now() >= ui.nextReset || signature !== ui.signature) {
         ui.snapshot = next;
         ui.signature = signature;
         render();
@@ -298,7 +307,7 @@ export function mountPanel(root, transport) {
       return result;
     } catch (error) {
       toast(error?.message ?? 'The action failed.', 'bad');
-      if (error?.code === 'stale_evidence') await refresh({ force: true });
+      if (['stale_evidence','relay_changed','relay_unsafe'].includes(error?.code)) await refresh({ force: true });
       return null;
     } finally {
       ui.busy = false;
@@ -312,7 +321,11 @@ export function mountPanel(root, transport) {
     const key = active?.dataset?.key ?? null;
     const selection = key && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null;
     const scroll = window.scrollY;
-    root.replaceChildren(view());
+    const next = view();
+    // Keep the scene running through polls that only update elapsed time.
+    const previous = root.querySelector('.focus-view');
+    if (previous && root.firstElementChild.isEqualNode(next)) return;
+    root.replaceChildren(next);
     if (key) {
       const again = root.querySelector(`[data-key="${CSS.escape(key)}"]`);
       if (again) {
@@ -344,7 +357,7 @@ export function mountPanel(root, transport) {
 
   // A native <details>; its open state survives re-renders and polls.
   function disclosure(key, summary, ...body) {
-    const node = h('details', { class: 'disclosure', open: ui.open.has(key) },
+    const node = h('details', { class: key.startsWith('metrics-') ? 'disclosure run-numbers' : 'disclosure', open: ui.open.has(key) },
       h('summary', { dataset: { key: `details-${key}` }, text: summary }),
       h('div', { class: 'disclosure-body' }, ...body));
     node.addEventListener('toggle', () => { if (node.open) ui.open.add(key); else ui.open.delete(key); });
@@ -357,6 +370,7 @@ export function mountPanel(root, transport) {
 
   function view() {
     let s = ui.snapshot;
+    ui.nextReset = Infinity;
     const shell = h('div', { class: 'shell' });
     shell.append(topbar(s));
     if (ui.connection === 'lost') {
@@ -375,17 +389,25 @@ export function mountPanel(root, transport) {
       shell.append(unconfigured(s));
       return shell;
     }
+    const projects = projectTabs(s);
+    if (ui.focus && ui.view === 'overview') {
+      shell.querySelector('.topbar')?.remove();
+      shell.append(focusView(s));
+      return shell;
+    }
     if (s.provenance === 'demo') {
       shell.append(h('div', { class: 'strip demo' },
         h('span', { class: 'grow' }, h('strong', { text: 'Demo data. ' }),
           'Explore an example build. No models are running and no usage is charged.'),
         transport.useDemo ? h('button', { class: 'button ghost small', onclick: () => switchDemo(false) }, 'Leave demo') : null));
     }
-    shell.append(projectTabs(s));
+    shell.append(projects);
     s=projectScope(s,ui.projectId);
     shell.append(viewTabs(s));
     if (ui.view === 'review') shell.append(reviewView(s));
     else if (ui.view === 'usage') shell.append(usageView(s));
+    else if (ui.view === 'results') shell.append(resultsView(s));
+    else if (ui.view === 'setup') shell.append(setupView(s));
     else shell.append(overview(s));
     return shell;
   }
@@ -411,9 +433,11 @@ export function mountPanel(root, transport) {
     const display = host?.displayToggle() ?? null;
     return h('header', { class: 'topbar' },
       h('div', { class: 'titlebar' },
-        h('h1', { text: 'Codex on Crack' }),
-        s && s.provenance !== 'unconfigured' ? h('span', { class: 'sub', text: `${s.workspaces?.length??0} projects` }) : null,
+        h('span', { class: 'mark', 'aria-hidden': 'true' }), h('h1', { text: 'Codex on Crack' }),
+        s && s.provenance !== 'unconfigured' ? h('span', { class: 'sub', text: `${s.workspaces?.length??0} ${s.workspaces?.length===1?'project':'projects'}` }) : null,
         h('span', { class: 'spacer' }),
+        s && s.provenance !== 'unconfigured' ? h('button',{class:'button small',dataset:{key:'focus'},
+          onclick:()=>{ui.focus=true;ui.view='overview';ui.touched.view=true;render();}},'Activity') : null,
         transport.useDemo && s?.provenance !== 'demo' && s?.provenance !== 'unconfigured' ? h('button', {class:'button ghost small', onclick:()=>switchDemo(true)}, 'Explore demo') : null,
         h('span', { class: `conn ${ui.connection}`, role: 'status', text: connectionText() }),
         display ? h('button', {
@@ -426,30 +450,30 @@ export function mountPanel(root, transport) {
   function viewTabs(s) {
     const waiting = s?.reviews?.filter((r) => r.state === 'ready_for_review').length ?? 0;
     const tab = (id, label, extra = null) => h('button', {
-      class: 'tab', role: 'tab', 'aria-selected': String(ui.view === id), 'aria-pressed': String(ui.view === id),
-      dataset: { key: `tab-${id}` }, onclick: () => { ui.view = id; ui.touched.view = true; render(); },
-    }, label, extra);
+      class: 'tab', role: 'tab', 'aria-label':id==='usage' ? label : null, 'aria-selected': String(ui.view === id), 'aria-pressed': String(ui.view === id),
+      dataset: { key: `tab-${id}` }, onclick: () => { ui.focus = false; ui.view = id; ui.touched.view = true; render(); },
+    }, id === 'usage' ? ['Usage', h('span',{class:'route-suffix',text:' & routes'})] : label, extra);
     return h('nav', { class: 'tabs', role: 'tablist', 'aria-label': 'Workspace views' },
       tab('overview', 'Overview'),
       tab('review', 'Review', waiting ? h('span', { class: 'count', 'aria-label': `${waiting} waiting`, text: String(waiting) }) : null),
-      tab('usage', 'Usage & routes'));
+      tab('usage', 'Usage & routes'), tab('results', 'Results'), tab('setup', 'Setup'));
   }
 
   function unconfigured(s) {
     return h('div', { class: 'welcome' },
       h('div', {class:'welcome-symbol'}, icon('layers')),
       h('p', {class:'welcome-label', text:'Codex on Crack'}),
-      h('h2', {text:'Your build, in view.'}),
-      h('p', {class:'welcome-copy', text:'Follow the plan, see what each model is doing, and review the result. All alongside your conversation.'}),
+      h('h2', {text:'Keep Codex in charge.'}),
+      h('p', {class:'welcome-copy', text:'See who owns the work, what came back and which decisions need you. Your conversation stays in Codex.'}),
       h('div', {class:'welcome-actions'},
         host?.canDiscuss() ? h('button', {class:'button primary',onclick:openConnect}, 'Connect this project',icon('arrow')) : null,
         transport.useDemo ? h('button', {class:`button ${host?.canDiscuss() ? '' : 'primary'}`, onclick:()=>switchDemo(true)}, 'Explore an example', icon('arrow')) : null,
         h('button', {class:'button', onclick:()=>refresh({force:true})}, 'Check connection')),
       h('div', {class:'welcome-steps'},
-        [['01','Plan together','Agree on the work and choose your models.'],['02','Follow the handoffs','See the lead, workers, and recorded activity.'],['03','Review the result','Compare evidence and give precise feedback.']].map(([n,t,d])=>h('div', {}, h('span',{class:'step-number',text:n}),h('h3',{text:t}),h('p',{text:d})))),
+        [['01','Set the scope','Your lead defines the task and what needs to pass.'],['02','Follow the work','See which model is building and what it returns.'],['03','Check the result','Inspect changes with the lead and review designs here.']].map(([n,t,d])=>h('div', {}, h('span',{class:'step-number',text:n}),h('h3',{text:t}),h('p',{text:d})))),
       h('div', {class:'setup-note'}, icon('code'),h('div',{},
         h('strong',{text:(s.problems?.length ?? 0)>1 ? 'Reconnect your workspace' : 'Connect your first project'}),
-        h('p',{text:'Ask in chat: “Connect this project to the build panel.” The example is separate from your real work.'}),
+        h('p',{text:'Ask Codex to connect this project to the build panel. Example data stays separate.'}),
         disclosure('setup-details','Connection details',
           s.configPath ? h('p',{},'Configuration: ',h('code',{text:s.configPath})) : null,
           ...(s.problems??[]).map(p=>h('p',{class:'small muted',text:p}))))));
@@ -467,6 +491,7 @@ export function mountPanel(root, transport) {
     await transport.useDemo(on);
     ui.runId = null;
     ui.reviewId = null;
+    ui.focus = true;
     ui.view = 'overview';
     await refresh({ force: true });
   }
@@ -476,6 +501,388 @@ export function mountPanel(root, transport) {
   // Completed runs follow the preference unless the user toggled them here.
   const showingCompleted = () => ui.showCompleted ?? ui.prefs.showCompletedRuns;
   const listed = (s) => s.runs.filter((r) => showingCompleted() || r.state !== 'completed' || r.id === ui.runId);
+
+  function planHandoff(s, run) {
+    if (!run) return;
+    const routes = state => (state.workspaceRoutes?.[run.workspaceId] ?? []).filter(r =>
+      r.configured && r.model && ['worker','lead','host'].includes(r.role) &&
+      !['failed','unavailable','not-configured'].includes(r.status));
+    const options = structuredClone(routes(s));
+    const picker = h('select',{'aria-label':'Route'},options.map((r,i) =>
+      h('option',{value:i,text:[r.label,modelName(r.model),r.route,r.status].join(' · ')})));
+    const task = h('textarea',{rows:3,maxlength:600,placeholder:'What should this team do?', 'aria-label':'Assignment'});
+    const preview = h('p',{class:'callout message review-prompt'});
+    const canSend = s.provenance === 'real' && !s.readOnly && transport.kind !== 'replay' && host?.canDiscuss();
+    function update() {
+      const route = options[picker.selectedIndex];
+      preview.textContent = 'Prepare a plan for registered project ' + JSON.stringify(run.workspaceId) +
+        ', run ' + JSON.stringify(run.id) + '. ' +
+        (route ? 'Check the '+route.role+' route for '+JSON.stringify(route.model)+' ('+route.route+'). ' : 'Identify available routes. ') +
+        'Assignment: '+JSON.stringify(task.value.trim() || 'Review the current build and suggest the next step.') +
+        ' Verify the workspace, scope and available subscription first. Wait for approval. Do not dispatch, edit files, change settings or incur charges.';
+    }
+    picker.addEventListener('change',update);
+    task.addEventListener('input',update);
+    update();
+    dialog({heading:'Plan a handoff',body:[
+      h('strong',{text:[run.workspace,run.label].filter(Boolean).join(' · ')}),
+      options.length ? picker : null,task,
+      h('p',{class:'muted small',text:canSend?'Preview for the current Codex chat':'Copy this plan request into Codex.'}),preview],
+      confirm:canSend?'Send to Codex':'Close',onConfirm:()=>{
+        if (!canSend) return;
+        const current = ui.snapshot;
+        const valid = current.provenance === 'real' && !current.readOnly && ui.connection === 'live' && host.canDiscuss() &&
+          current.runs.some(r=>r.id===run.id && r.workspaceId===run.workspaceId) &&
+          JSON.stringify(routes(current))===JSON.stringify(options);
+        if (!valid) return toast('Build or route changed. Reopen the handoff.','bad');
+        return act(()=>host.discuss(preview.textContent),'Plan requested in Codex.');
+      }});
+  }
+
+  // A source fingerprint selects the target without publishing its thread id.
+  // Only the current host conversation can resolve and verify that target.
+  function relayState(run) {
+    const pending=run.relay;
+    if (!pending) return null;
+    if (!pending.digest || ui.connection!=='live' || run.errors.length) return 'unknown';
+    return run.relayReceipts?.find(r=>r.digest===pending.digest)?.state ?? pending.state;
+  }
+  function threadRequest(run, target) {
+    const claude=run.provider==='claude';
+    const app=claude?'Claude Code':'Codex';
+    const tag=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+    const message=()=> '[relay:'+tag+'] '+task.value.trim();
+    const canRequest = () => ui.connection === 'live' && ui.snapshot.provenance === 'real' &&
+      !ui.snapshot.readOnly && transport.kind === 'mcp' && transport.relay && typeof globalThis.crypto?.subtle?.digest==='function' && host?.canDiscuss();
+    const send = Boolean(canRequest());
+    const task = h('textarea',{'aria-label':'Instruction',rows:3,maxlength:500,
+      placeholder:'What should this thread do?'});
+    const preview = h('p',{class:'callout message review-prompt'});
+    function update() {
+      preview.textContent = task.value.trim() ? 'Send this instruction once to the '+app+' thread whose ID has SHA-256 prefix ' +
+        target.slice(8) + (claude?
+        '. Match one registered Claude session in its original workspace. Verify it is stopped via claude agents --json. Use only the signed-in Claude Code subscription, no API or overage. Resume the exact session ID once. If access, identity, workspace, permissions or usage is uncertain, stop. ':
+        '. Match the exact ID using the local Codex thread list. Recheck its state and identity first. ') +
+        'If ambiguous, busy, waiting for input, archived, unavailable or this same chat, stop and ask me. ' +
+        'Keep its settings. Verify its new turn and report the reply. Never retry an uncertain send. Send this exact string including the tag: ' +
+        JSON.stringify(message()) : '';
+      const tooLong=preview.textContent.length>1000;
+      if (tooLong && send) preview.textContent='Shorten the instruction to fit the chat limit.';
+      const confirm=box.querySelector('.dialog-foot .primary');
+      if (send) confirm.disabled=!task.value.trim() || tooLong;
+    }
+    task.addEventListener('input',update);
+    const box = dialog({heading:'Direct a '+app+' thread',body:[
+      h('strong',{text:[run.workspace,run.label].filter(Boolean).join(' · ')}),task,
+      h('p',{class:'muted small',text:send ? 'Confirm to ask this chat to check the target and relay the instruction.' :
+        'Copy the request below into your coordinating Codex chat. This view cannot send it.'}),preview],
+      confirm:send?'Request in Codex':'Close',onConfirm:()=>{
+        if (!send || !task.value.trim() || box.querySelector('.primary').disabled) return;
+        function valid(current) {
+          const matches=(current.runs??[]).filter(r=>r.kind==='session' && r.agents.some(a=>a.isSource && a.id===target));
+          const latest=matches[0], source=latest?.agents.find(a=>a.isSource);
+          const age=Date.parse(current.generatedAt)-Date.parse(source?.last);
+          if (!canRequest() || current.readOnly || current.provenance!=='real' || matches.length!==1 ||
+              latest.provider!==run.provider || latest.id!==run.id || latest.workspaceId!==run.workspaceId || latest.state!=='idle' ||
+              latest.errors.length || latest.failureKind || source.parent || source.id!==target ||
+              source.last!==run.agents.find(a=>a.isSource)?.last || !(age>=0 && age<=600000) ||
+              latest.agents.some(a=>a.verification==='failed' || a.status==='Failed') ||
+              current.reviews.some(r=>r.run===run.id && r.state==='ready_for_review') ||
+              ![null,'replied','cancelled','ended','failed'].includes(relayState(latest))) {
+            return false;
+          }
+          return true;
+        }
+        if (!valid(ui.snapshot)) return toast('Target changed. Check the thread before continuing.','bad');
+        const text=preview.textContent;
+        return act(async()=>{
+          const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(message()));
+          const digest=Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
+          const current=await transport.state();
+          if (!valid(current) || !valid(ui.snapshot)) throw new Error('Target changed. Check the thread before continuing.');
+          const request={target,digest,runId:run.id,workspaceId:run.workspaceId,
+            last:run.agents.find(a=>a.isSource).last,previous:run.relay?.digest??null};
+          await transport.relay({...request,action:'reserve'});
+          try {
+            if (!canRequest()) throw new Error('Connection changed.');
+            await host.discuss(text);
+            await transport.relay({...request,action:'accept'});
+          } catch {
+            await refresh({force:true});
+            throw new Error('Delivery uncertain. Check the target before sending again.');
+          }
+        },'Coordinator accepted the request. Checking the target.');
+      }});
+    if (send) box.querySelector('.dialog-foot .primary').disabled=true;
+    task.focus();
+  }
+
+
+  function focusView(s) {
+    const demo = s.provenance === 'demo';
+    const lost = ui.connection === 'lost';
+    const canMove = !lost && (demo || (!s.readOnly && transport.kind !== 'replay'));
+    const ready = s.reviews.filter(r=>r.state==='ready_for_review');
+    const workspace = new Map(s.workspaces.map(w=>[w.id,w.label]));
+    const working = j => ['Working','Assigned','Running','In progress'].includes(j.status);
+    const failed = j => ['Rejected','Failed','Error','Needs correction'].includes(j.status);
+    const finished = j => ['Completed','Accepted','Returned · awaiting review','Turn complete'].includes(j.status);
+    // Join child logs only on an explicit parent edge within one workspace.
+    const sources = new Map();
+    const ref = (run,parent,id) => JSON.stringify([run.workspaceId,parent,id]);
+    const linked = new Set();
+    for (const run of s.runs) {
+      const root = run.kind==='session' && run.agents.find(a=>a.isSource);
+      if (!root?.parent) continue;
+      const key = ref(run,root.parent,root.id);
+      sources.set(key,sources.has(key) ? null : run);
+    }
+    const children = new Map();
+    for (const run of s.runs) {
+      if (run.kind!=='session') continue;
+      for (const a of run.agents.filter(a=>!a.isSource && a.parent)) {
+        const child = sources.get(ref(run,a.parent,a.id));
+        if (child && child!==run && !linked.has(child)) {
+          linked.add(child);
+          children.set(JSON.stringify([run.id,a.id]),child);
+        }
+      }
+    }
+    const builds = [], seen = new Set();
+    function collect(run,jobs,parent) {
+      if (seen.has(run)) return;
+      seen.add(run);
+      for (const job of assignments(run)) {
+        const child = children.get(JSON.stringify([run.id,job.id]));
+        jobs.push({...job,parent,source:child ?? run});
+        if (child) collect(child,jobs,job.name);
+      }
+    }
+    for (const run of [...s.runs.filter(r=>!linked.has(r)),...linked]) {
+      if (seen.has(run)) continue;
+      const jobs = [];
+      collect(run,jobs,null);
+      builds.push({run,jobs});
+    }
+    const tracked=builds.filter(b=>b.run.relay);
+    if(!tracked.length) ui.trackedOnly=false;
+    const visible=ui.trackedOnly?tracked:builds;
+    const count = visible.reduce((n,b)=>n+b.jobs.length,0);
+    const projectCount=ui.trackedOnly?new Set(visible.map(b=>b.run.workspaceId)).size:s.workspaces.length;
+    const sphere = (variant,move) => h('span',{class:'orb '+variant+(move?' flowing':''),'aria-hidden':'true'},
+      h('i',{class:'orb-light'}),h('i',{class:'orb-eyes'}));
+    const open = run => navigate({view:'overview',runId:run?.id});
+    function row({run,jobs},index) {
+      const blocked = run.errors.length || run.failureKind ||
+        ['failed','cancelled','timed_out','unavailable','unreadable'].includes(run.state) ||
+        run.agents.some(a=>a.verification==='failed') || jobs.some(j=>failed(j) || j.source.errors.length);
+      const source = run.kind==='session' && run.agents.find(a=>a.isSource);
+      const target = source && !source.parent && /^session-[0-9a-f]{16}$/.test(source.id) ? source.id : null;
+      const waiting = ready.some(r=>r.run===run.id && (!r.workspaceId || r.workspaceId===run.workspaceId));
+      const observed = Date.parse(source?.last);
+      const age = Date.parse(s.generatedAt)-observed;
+      const stale = source && (!Number.isFinite(age) || age>600000 || age<0);
+      const tone = lost || ['unavailable','unreadable'].includes(run.state) ? 'unknown'
+        : blocked ? 'blocked' : waiting ? 'waiting'
+        : run.state==='completed' ? 'done' : stale ? 'unknown'
+        : LIVE.has(run.state) || jobs.some(j=>LIVE.has(j.source.state)) ? 'active'
+        : run.state==='idle' ? 'idle' : 'unknown';
+      const active = tone==='active';
+      const motion = active && canMove && !ui.paused;
+      const summary = {active:'Active',waiting:'Waiting on you',idle:'Idle',blocked:'Check this run',
+        done:'Finished',unknown:lost?'Disconnected':'Unknown'}[tone];
+      const inspect = () => open(run);
+      const project = workspace.get(run.workspaceId) || run.workspace;
+      const label = [project, run.label].filter(Boolean).join(' · ');
+      const key = i => JSON.stringify([run.workspaceId,run.id,jobs[i].id ?? i,i]);
+      const relay=target && relayState(run);
+      const receipt={requested:'Awaiting delivery',received:'Received by thread',replied:'Reply recorded',
+        ended:'Ended without reply',failed:'Turn failed',cancelled:'Cancelled',unknown:'Delivery unknown',duplicate:'Duplicate request'};
+      const locked=relay && !['replied','cancelled','ended','failed'].includes(relay);
+      const selected = jobs.findIndex((_,i)=>ui.job===key(i));
+      const job = jobs[selected];
+      const name = (j,i) => j.name && j.name!=='Worker' ? j.name : 'Worker '+(i+1);
+      return h('section',{class:'build-lane','aria-label':label,dataset:{build:run.id,workspace:run.workspaceId,tone}},
+        h('button',{class:'lead-orb',title:label,onclick:inspect,dataset:{key:'build-'+run.id}},
+          source ? h('span',{class:'provider-tile '+(run.provider==='claude'?'claude':'codex'),
+            'aria-label':run.provider==='claude'?'Claude Code':'Codex'},
+            h('span',{class:'provider-mark','aria-hidden':'true',text:run.provider==='claude'?'✳':'›_'}),
+            sphere('primary-orb',motion)) : sphere('primary-orb',motion),
+          h('span',{class:'lane-title'},
+            h('strong',{text:run.label}),
+            h('span',{class:'lane-meta',text:[project,source?(run.provider==='claude'?'Claude Code':'Codex'):null,modelName(run.model)].filter(Boolean).join(' · ')}),
+            relay ? h('span',{class:'lane-meta relay',role:'status',dataset:{state:relay},text:receipt[relay]}) : null)),
+        ui.trackedOnly && !jobs.length ? null : h('div',{class:'team'},
+          jobs.length ? h('span',{class:'connector','aria-hidden':'true'},
+            motion && jobs.some(working) ? h('i',{class:'signal',style:'animation-delay:-'+index*.47+'s'}) : null) : null,
+          h('div',{class:'workers'},jobs.length ? jobs.map((j,i)=>{
+            const caption = [j.parent,name(j,i),j.worker!=='Unknown'?modelName(j.worker):null,j.status].filter(Boolean).join(' · ');
+            const state = failed(j)?'issue':finished(j)?'returned':working(j)?'busy':'idle';
+            return h('button',{class:'orb-job '+state,title:caption,'aria-label':caption,
+              dataset:{key:'worker-'+key(i)},style:'--delay:-'+((i*.79+index*.63)%4)+'s',
+              'aria-expanded':String(selected===i),onclick:()=>{ui.job=selected===i?null:key(i);render();}},
+              sphere('satellite',motion && working(j)),
+              h('span',{class:'worker-name',text:(j.parent?'↳ ':'')+name(j,i)}));
+          }) : h('span',{class:'lane-meta',text:run.hostRequests.length?'Dispatch requested':'Lead only'}))),
+        h('div',{class:'lane-actions'},
+          h('button',{class:'lane-status'+(blocked?' problem':''),onclick:inspect,text:summary}),
+          locked && transport.relay && run.relay?.digest && run.state==='idle' && !lost && !run.errors.length && !ui.busy && !s.readOnly && s.provenance==='real' ? h('button',{class:'direct',onclick:()=>dialog({
+            heading:'Stop tracking this request?',body:'Check the target first. This does not cancel any work. Sending again could duplicate it.',
+            confirm:'Stop tracking',onConfirm:()=>act(()=>transport.relay({action:'dismiss',target,
+              digest:run.relay.digest,previous:null,runId:run.id,workspaceId:run.workspaceId,last:source.last}),'Tracking stopped.')
+          })},'Review…') : null,
+          target && !locked && tone==='idle' && !s.readOnly && s.provenance==='real' ?
+            h('button',{class:'direct',disabled:ui.busy,dataset:{key:'direct-'+run.id},
+              onclick:()=>threadRequest(run,target)},'Direct…') : null,
+          h('button',{class:'assign',disabled:lost,title:'Plan a handoff','aria-label':'Plan a handoff for '+label,
+            dataset:{key:'assign-'+run.id},onclick:()=>planHandoff(ui.snapshot,ui.snapshot.runs.find(r=>r.id===run.id))},'+')),
+        job ? h('div',{class:'job-caption'},
+          h('strong',{text:[job.parent,name(job,selected),job.worker!=='Unknown'?modelName(job.worker):null,job.status].filter(Boolean).join(' · ')}),
+          h('p',{text:job.task || 'No assignment text recorded.'}),
+          h('button',{class:'open-details',onclick:()=>open(job.source)},'Inspect run',icon('arrow'))) : null);
+    }
+    return h('main',{class:'focus-view'},
+      h('header',{class:'focus-head'},h('span',{class:'mark','aria-hidden':'true'}),
+        h('strong',{text:'Codex on Crack'}),
+        demo ? h('span',{class:'example-tag',text:'Demo'}) : transport.kind==='replay' ? h('span',{text:'Replay'}) : null,
+        h('span',{class:'spacer'}),
+        canMove && s.runs.some(r=>LIVE.has(r.state)) ?
+          h('button',{class:'motion-toggle',dataset:{key:'motion'},'aria-label':ui.paused?'Play motion':'Pause motion',
+            onclick:()=>{ui.paused=!ui.paused;render();}},ui.paused?'▶':'Ⅱ') : null,
+        h('button',{class:'open-details',dataset:{key:'open-details'},onclick:()=>open()},'Details',icon('arrow'))),
+      h('div',{class:'build-board'},
+        h('div',{class:'board-title'},h('h2',{text:ui.trackedOnly?'Tracked requests':'All builds'}),
+          tracked.length ? h('button',{class:'tracked-filter',dataset:{key:'tracked-filter'},
+            'aria-pressed':String(ui.trackedOnly),onclick:()=>{ui.trackedOnly=!ui.trackedOnly;render();}},
+            ui.trackedOnly?'Show all builds':tracked.length+' tracked') : null,
+          h('span',{class:'lane-meta',text:ui.trackedOnly?visible.length+' request'+(visible.length===1?'':'s'):projectCount+' project'+(projectCount===1?'':'s')+' · '+count+' worker'+(count===1?'':'s')}),
+          !lost && ready.length ? h('button',{class:'focus-review',onclick:()=>navigate({view:'review',reviewId:ready[0].id})},
+            icon('review'),ready.length+' to review') : null),
+        visible.length ? visible.map(row) : h('p',{class:'muted',text:'No builds registered yet.'})),
+      limits(s,false,true));
+  }
+
+
+  function limits(s, expanded = false, compact = false) {
+    const snapshot = transport.kind === 'replay' || s.readOnly || s.provenance === 'demo';
+    const now = Math.floor((snapshot ? Date.parse(s.generatedAt) : Date.now()) / 1000);
+    const stamp = time => new Date(time * 1000).toLocaleString(undefined,
+      { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    ui.nextReset = Infinity;
+    const liveWindows=s.runs.flatMap(run=>run.allowance??[]).filter(r=>r.observedAt<=now && r.resetsAt>now);
+    const minutes = ui.windowMinutes ?? (liveWindows.some(r=>r.minutes===10080) &&
+      !liveWindows.some(r=>r.minutes===300) ? 10080 : 300);
+    function meter(provider, name, size) {
+      const reading = s.runs.flatMap(run => (run.allowance ?? []).map(r=>({...r,source:run.label,runId:run.id})))
+        .filter(r => r.provider === provider && r.minutes === size && r.observedAt <= now &&
+          Number.isFinite(r.used) && r.used >= 0 && r.used <= 100)
+        .sort((a,b) => b.observedAt - a.observedAt)[0];
+      const current = reading && reading.resetsAt > now && ui.connection !== 'lost';
+      if (current && !snapshot) ui.nextReset = Math.min(ui.nextReset, reading.resetsAt * 1000);
+      const value = current ? nfPercent.format(reading.used) + '%' : null;
+      const note = ui.connection === 'lost' ? 'Disconnected' : !reading ? 'No reading' : !current ? 'Window ended' :
+        'As of ' + stamp(reading.observedAt);
+      if (compact) return h('button',{class:'mini-usage',dataset:{key:'usage-'+provider},
+        title:current ? note+' · '+reading.source : note,
+        onclick:()=>navigate({view:'usage',runId:reading?.runId})},
+        h('span',{text:name}),h('strong',{text:current ? value+' used' : note}),
+        h('span',{class:'mini-track'},current?h('i',{style:'width:'+reading.used+'%'}):null));
+      return h('div', {class:'limit-meter'},
+        h('div', {class:'meter-label'}, h('strong', {text:name}),
+          h('span', {class:'num', text:current ? value + ' used' : note})),
+        current ? h('div', {class:'track', role:'meter', 'aria-label':name + ' usage', 'aria-valuemin':0,
+          'aria-valuemax':100, 'aria-valuenow':reading.used},
+          h('i',{class:reading.used >= 90 ? 'near' : '',style:'width:'+reading.used+'%'})) : null,
+        current ? h('div',{class:'meter-time'},h('span',{text:note}),
+          expanded ? h('span',{text:'Resets ' + stamp(reading.resetsAt)}) : null) : null,
+        current ? h('button',{class:'account-change',dataset:{key:'source-'+provider},
+          title:'Open source run', onclick:()=>{
+            navigate({view:'overview',runId:reading.runId});
+            root.querySelector('.detail-head')?.scrollIntoView?.({block:'nearest'});
+          }}, reading.baseline ? nfPercent.format(reading.baseline.used)+'% → '+value+' · ' : '',
+          h('span',{text:reading.source}),icon('arrow')) : null);
+    }
+    const nfPercent = new Intl.NumberFormat(undefined, {maximumFractionDigits:2});
+    const choice = (size,label) => h('button', {dataset:{key:'limit-'+size},
+      'aria-pressed':String(size === minutes),onclick:()=>{ui.windowMinutes=size;render();}},label);
+    if (compact) return h('footer',{class:'focus-usage'},
+      h('div',{class:'mini-head'},'Account usage',h('div',{class:'periods'},choice(300,'5 hours'),choice(10080,'Week'))),
+      h('div',{class:'limit-pair'},meter('codex','ChatGPT',minutes),meter('claude','Claude',minutes)));
+    return h('section',{class:'limits','aria-label':'Subscription usage'},
+      h('div',{class:'limit-head'},h('h2',{text:s.provenance==='demo'?'Example account usage':'Account usage'}),
+        h('div',{class:'periods'},choice(300,'5 hours'),choice(10080,'Week'))),
+      h('div',{class:'limit-pair'},meter('codex','ChatGPT',minutes),meter('claude','Claude',minutes)),
+      expanded ? h('p',{class:'small muted',text:'Account totals include other work. Only readings from this project’s registered sources appear here.'}) : null);
+  }
+
+  function assignments(run) {
+    if (run.kind === 'session') return run.agents.filter(a => !a.isSource && a.parent).map(a => ({
+      id: a.id, lead: a.delegatedBy, worker: a.model, name: a.title, task: a.assignment, status: a.status === 'Queued' ? 'Assigned' : a.status,
+    }));
+    return run.workers.map(w => ({id:w.id,lead:null,
+      worker:w.model, name:w.id, task:null, status:title(w.status)}));
+  }
+
+  function dispatch(run) {
+    const jobs = assignments(run);
+    if (!jobs.length) return null;
+    return h('section',{class:'dispatch','aria-label':'Delegated work'},
+      jobs.map(job => h('div',{class:'job'},
+        h('div',{class:'job-path'},
+          h('strong',{text:job.lead && job.lead !== 'Unknown' ? modelName(job.lead) : 'Lead unreported'}),
+          icon('arrow'),h('strong',{text:job.worker && job.worker !== 'Unknown' ? modelName(job.worker) : job.name}),
+          h('span',{class:'job-status',text:job.status})),
+        h('p',{text:job.task || (run.kind==='session' ? 'Assignment hidden or unavailable' : 'Worker result · ' + job.name)}))));
+  }
+
+  function resultsView(s) {
+    const jobs = s.runs.flatMap(run => assignments(run).map(job => ({...job,run})));
+    const counts = new Map();
+    for (const {worker} of jobs) counts.set(worker,(counts.get(worker) ?? 0)+1);
+    const agents = [...new Map(s.runs.flatMap(r=>r.agents.map(a=>[r.kind==='session' ? a.id : r.id+'/'+a.id,a]))).values()];
+    const passed = agents.filter(a=>a.verification==='passed').length;
+    const failed = agents.filter(a=>a.verification==='failed').length;
+    const stat = (n,label) => h('div',{},h('strong',{text:String(n)}),h('span',{text:label}));
+    return h('div',{class:'detail results'},
+      h('div',{class:'outcomes'},
+        stat(s.runs.filter(r=>r.state==='completed').length,'Finished runs'),
+        stat(jobs.filter(j=>['Completed','Accepted','Returned · awaiting review'].includes(j.status)).length,'Returned'),
+        stat(jobs.filter(j=>['Rejected','Needs correction'].includes(j.status)).length,'Rejected or sent back')),
+      section('Work by model','Worker records',
+        jobs.length ? [...counts].sort((a,b)=>b[1]-a[1]).map(([model,n]) =>
+          h('div',{class:'distribution'},h('span',{text:modelName(model)}),
+            h('div',{class:'track'},h('i',{style:'width:'+100*n/jobs.length+'%'})),
+            h('strong',{text:n+' of '+jobs.length}))) : h('p',{class:'muted',text:'No worker records yet.'})),
+      section('Verification','Latest report per agent',
+        h('p',{text:passed+failed ? passed+' passed · '+failed+' failed · '+(agents.length-passed-failed)+' unreported' : 'No checks reported.'})),
+      section('Project runs','Open to inspect',s.runs.map(run =>
+        h('button',{class:'result-link',dataset:{key:'result-'+run.id},onclick:()=>navigate({view:'overview',runId:run.id})},
+          h('strong',{text:run.label}),status(RUN_STATE,run.state),icon('arrow')))));
+  }
+
+  function setupView(s) {
+    const mode = ui.delegation ?? 'Ask';
+    const options = { Off:'Keep work with the lead.', Ask:'Confirm each handoff first.', Auto:'Delegate eligible work within approved limits.' };
+    const message = 'Use crack-setup to check this project’s Codex and Claude subscription connections and available worker routes. Preview a plan for ' +
+      mode + ' mode. ' + options[mode] + ' Preserve my selected lead. Do not change settings, read credentials, start sessions or use paid APIs. Wait for approval.';
+    const ask = () => dialog({heading:'Preview setup in Codex?',confirm:'Send message',
+      body:[h('p',{class:'callout message',text:message})],
+      onConfirm:()=>act(()=>host.discuss(message),'Setup preview requested.')});
+    return h('div',{class:'detail setup-view'},
+      section('Connections','Registered sources',
+        notes([['ChatGPT','Register your Codex session. Detailed sharing lets the panel show assignment text.'],
+          ['Claude','Register a Claude run. Supported runs report included usage when the summary is written.']]),
+        s.routes.map(r=>h('div',{class:'result-link'},h('span',{text:r.label}),h('strong',{text:modelName(r.model)}),status(ROUTE_STATUS,r.status)))),
+      section('Delegation','Draft preference',
+        h('div',{class:'mode-options'},Object.entries(options).map(([id,text]) =>
+          h('button',{dataset:{key:'mode-'+id},'aria-pressed':String(mode===id),onclick:()=>{ui.delegation=id;render();}},
+            h('strong',{text:id}),h('span',{text})))),
+        h('p',{class:'muted small',text:'Preview only. Your saved settings stay unchanged.'}),
+        !s.readOnly && s.provenance!=='demo' && host?.canDiscuss() && ui.connection==='live'
+          ? h('button',{class:'button primary',onclick:ask},'Preview setup in Codex…')
+          : disclosure('setup-message','Request to copy into Codex',h('p',{class:'review-prompt',text:message}))));
+  }
+
 
   function overview(s) {
     if (!ui.runId || !s.runs.some((r) => r.id === ui.runId)) {
@@ -487,13 +894,23 @@ export function mountPanel(root, transport) {
     if (run) detail.append(...runDetail(s, run));
     else detail.append(h('div', { class: 'empty' }, h('h2', { text: 'No runs yet' }),
       h('p', { text: 'Register a run directory in the panel configuration, or launch a registered profile once its gate is approved.' })));
-    return h('div', { class: 'build-workspace' }, buildProgress(s), h('div', { class: 'split' }, h('aside', { class: 'sidebar' }, h('div',{class:'sidebar-caption',text:'Build outline'}), hierarchy(s), launch(s)), detail));
+    return h('div', { class: 'build-workspace' }, limits(s), buildProgress(s), nextActions(s), h('div', { class: 'split' }, h('aside', { class: 'sidebar' }, h('div',{class:'sidebar-caption',text:'Project runs'}), hierarchy(s), s.profiles.length && !s.launchEnabled ? disclosure("launch-" + ui.projectId, "Launch profiles · Off", launch(s)) : launch(s)), detail));
+  }
+
+  function nextActions(s) {
+    const blocked = s.runs.filter(r => ['failed','unreadable','timed_out','cancelled'].includes(r.state));
+    if (!blocked.length) return null;
+    return h('section', {class:'next-actions','aria-label':'Runs needing attention'},
+      h('strong',{text:'Needs attention'}),
+      blocked.map(run => h('button', {class:'action-row', dataset:{key:'blocked-'+run.id},
+        onclick:()=>choose('run', run.id)}, h('span',{text:run.label}),
+        h('span',{text: run.state === 'unreadable' ? 'Check access' : 'Inspect before retry'}), icon('arrow'))));
   }
 
   function buildProgress(s) {
     const phases = s.phases.map(phase=>{
       const runs = s.runs.filter(r=>phase.runs.includes(r.id));
-      const state = runs.some(r=>['failed','unreadable'].includes(r.state)) ? 'failed' : runs.some(r=>LIVE.has(r.state)) ? 'running' : runs.length && runs.every(r=>r.state==='completed') ? 'completed' : runs.some(r=>r.state==='idle')?'idle':runs.some(r=>r.state==='observed')?'observed':'unavailable';
+      const state = runs.some(r=>['failed','unreadable','cancelled','timed_out'].includes(r.state)) ? 'failed' : runs.some(r=>LIVE.has(r.state)) ? 'running' : runs.length && runs.every(r=>r.state==='completed') ? 'completed' : runs.some(r=>r.state==='idle')?'idle':runs.some(r=>r.state==='observed')?'observed':'unavailable';
       return {phase,runs,state};
     });
     const waiting = s.reviews.filter(r=>r.state==='ready_for_review');
@@ -538,6 +955,10 @@ export function mountPanel(root, transport) {
           h('span', { class: 'meta', text: [run.model ?? 'model unknown', RUN_STATE[run.state]?.[0] ?? title(run.state)].join(' · ') })),
         h('span', { class: 'aside num', text: duration(run.timing.elapsedMs) ?? '' })));
         const kids = [];
+        if (run.kind === 'session') for (const job of assignments(run)) {
+          kids.push(h('div', {class:'leaf'},dot(),h('span',{class:'row-text'},
+            h('span',{class:'title',text:job.name}),h('span',{class:'meta',text:job.status}))));
+        }
         for (const worker of run.workers) {
           kids.push(h('div', { class: 'leaf' }, dot(),
             h('span', { class: 'row-text' }, h('span', { class: 'title', text: `Worker · ${worker.id}` }), h('span', { class: 'meta', text: `${worker.model} · ${worker.status} · recorded result` }))));
@@ -590,15 +1011,17 @@ export function mountPanel(root, transport) {
           line('subline', status(RUN_STATE, run.state), run.model ?? unknown('model unknown'),
             run.phase ? `${title(run.phase)} phase` : null,
             run.failureKind ? h('span', { class: 'status bad', text: run.failureKind.replaceAll('_', ' ') }) : null)),
-        runActions(run)),
-      runMetrics(run),
-      run.kind==='session' ? null : orchestration(s, run),
-      h('dl', { class: 'facts-row' },
+        run.actions.cancel.allowed || run.actions.resume.allowed ? runActions(run) : discussButton("run", run.id)),
+      dispatch(run),
+      handoff(s, run),
+      disclosure('metrics-' + run.id, 'Timing, tokens and run details', runMetrics(run),
+        !run.actions.cancel.allowed && !run.actions.resume.allowed ? runActions(run, false) : null,
+        h('dl', { class: 'facts-row' },
         fact('Origin', origin),
         run.mode ? fact('Mode', MODE[run.mode] ?? run.mode) : null,
         run.toolProfile ? fact('Tools', run.toolProfile) : null,
         fact('API-active time', duration(run.timing.activeMs) ?? unknown('not reported')),
-        fact('Started', run.startedAt ? `${clock(run.startedAt)} · ${ago(run.startedAt)}` : unknown())),
+        fact('Started', run.startedAt ? `${clock(run.startedAt)} · ${ago(run.startedAt)}` : unknown()))),
     ];
     if (run.errors.length) {
       parts.push(h('div', { class: 'notice bad', role: 'status' }, h('strong', { text: 'Run reported problems: ' }), run.errors.join(' · ')));
@@ -633,28 +1056,102 @@ export function mountPanel(root, transport) {
       metric('Tool completions',String(tools),'In the recorded activity','activity'));
   }
 
-  function orchestration(s,run) {
-    const hostRoute=s.routes.find(r=>r.role==='host');
-    const node=(role,model,detail,tone='')=>h('div',{class:`agent-node ${tone}`},
-      h('div',{class:'agent-role',text:role}),h('div',{class:'agent-model'},h('span',{class:'model-avatar',text:modelName(model).slice(0,1)}),h('strong',{text:modelName(model)})),h('p',{class:'agent-caption',text:detail}));
-    const nodes=[node('Coordinates',hostRoute?.model,'Codex host · configured')];
-    nodes.push(node(run.mode==='external-lead'?'Plans & reviews':'Implements',run.model,RUN_STATE[run.state]?.[0]??title(run.state),LIVE.has(run.state)?'working':''));
-    for(const worker of run.workers) nodes.push(node('Implementation result',worker.model,title(worker.status)+' · recorded'));
-    const flow=h('div',{class:'agent-flow'},nodes.flatMap((n,i)=>i?[icon('arrow','flow-arrow'),n]:[n]));
-    return section('Model handoffs', 'Selected run',flow,
-      run.hostRequests.length?h('div',{class:'handoff-note'},icon('layers'),h('span',{text:`${run.hostRequests.length} host request${run.hostRequests.length===1?'':'s'} recorded. Execution is handled by Codex, not the panel.`})):null);
+  // Results, requests and visual decisions are different kinds of evidence.
+  // Never infer code acceptance from an exit status or a visual approval.
+  function handoff(s, run) {
+    const linked = s.reviews.filter(r => r.run === run.id);
+    const ready = linked.find(r => r.state === 'ready_for_review');
+    const blocked = ['failed', 'cancelled', 'timed_out', 'unreadable', 'unavailable'];
+    const failed = run.agents.some(a => a.status === 'Failed' || a.verification === 'failed') || blocked.includes(run.state) || run.failureKind || run.errors.length ||
+      run.workers.some(w => [...blocked, 'rejected', 'error'].includes(w.status));
+    const returned = run.agents.filter(a => !a.isSource && a.parent && a.status === 'Returned · awaiting review').length + run.workers.filter(w => w.status === 'completed').length;
+    const session = run.kind === 'session';
+    const hostRoute = s.routes.find(r => r.role === 'host');
+    const step = run.plan?.find(item => item.status === 'in_progress');
+    const recent = run.activity.find(e => e.type.startsWith('tool.'));
+    const running = LIVE.has(run.state);
+    const disconnected = ui.connection === 'lost';
+    let heading, body;
+    if (disconnected) {
+      heading = 'Status out of date';
+      body = 'Reconnect to check the latest handoff before acting.';
+    } else if (failed) {
+      heading = 'Inspect before retrying';
+      body = 'Check the reported problem and any partial edits. Confirm the worker stayed within scope before continuing.';
+    } else if (ready) {
+      heading = 'Your visual review is ready';
+      body = ready.title;
+    } else if (linked.some(r => r.state === 'changes_requested')) {
+      heading = 'Changes requested';
+      body = 'Check the revision and feedback in Review before continuing.';
+    } else if (returned || run.state === 'completed') {
+      heading = returned ? 'Worker result received' : 'Run finished';
+      body = 'Check the diff, file scope and test results with the lead. Confirm the final decision in Codex.';
+    } else if (step) {
+      heading = 'Current step';
+      body = step.step;
+    } else if (running) {
+      const delegated = session && run.agents.some(a => !a.isSource && a.parent);
+      heading = delegated ? 'Delegation in progress' : 'Work in progress';
+      body = delegated ? 'Follow worker updates in Codex. Review the changes when results arrive.' : recent?.text || 'Follow the recorded activity below. No decision is needed here yet.';
+    } else {
+      heading = 'Waiting for the next update';
+      body = 'Only registered activity appears here. Check Codex for the latest decision.';
+    }
+    const openReview = () => {
+      ui.view = 'review';
+      ui.touched.view = true;
+      choose('review', ready.id);
+    };
+    const canReview = ready && !failed && !disconnected;
+    const needsCheck = !s.readOnly && !disconnected && !canReview && (failed || returned || run.state === 'completed');
+    const prompt = 'Review the handoff for registered run ' + JSON.stringify(run.id) +
+      '. Compare the actual changes with the assignment, flag out-of-scope work, and list passed, failed and missing checks. State whether you accept the changes and why. Do not edit, retry, publish or deploy.';
+    const ask = () => dialog({
+      heading: 'Ask Codex to inspect this handoff?',
+      confirm: 'Send message',
+      body: [h('p', { class: 'muted', text: 'Only this message goes to your conversation.' }),
+        h('div', { class: 'callout message', text: prompt })],
+      onConfirm: () => act(() => host.discuss(prompt), 'Review requested in Codex.'),
+    });
+    const action = canReview
+      ? h('button', { class: 'button primary', onclick: openReview, dataset: { key: 'inspect-visual' } }, 'Review design', icon('arrow'))
+      : needsCheck && s.provenance !== 'demo' && host?.canDiscuss()
+        ? h('button', { class: 'button primary', onclick: ask, disabled: ui.busy, dataset: { key: 'inspect-run' } }, 'Ask Codex to review…')
+        : null;
+    const person = (role, name, source, mark) => h('li', {},
+      h('span', { class: 'role-mark' }, icon(mark)),
+      h('div', {}, h('span', { class: 'role-name', text: role }), h('strong', { text: name || 'Not reported' })),
+      h('span', { class: 'role-status', text: source }));
+    const roles = [];
+    if (!session) roles.push(person('Codex host', modelName(hostRoute?.model),
+      hostRoute?.configured ? 'Configured' : 'Unconfirmed', 'layers'));
+    roles.push(person(session ? 'Recorded session' : run.mode === 'external-lead' ? 'Planning & review' :
+      run.mode === 'solo' ? 'Implementation' : 'Registered run', modelName(run.model),
+      RUN_STATE[run.state]?.[0] ?? title(run.state), session ? 'activity' : 'code'));
+    for (const worker of run.workers) roles.push(person('Worker · ' + worker.id,
+      modelName(worker.model), title(worker.status), 'code'));
+    return h('section', { class: 'handoff', 'aria-label': 'Handoff summary' },
+      h('div', { class: 'handoff-focus' + (failed || disconnected ? ' caution' : '') },
+        h('div', { class: 'grow' }, h('h3', { text: heading }), h('p', { text: body })), action),
+      h('ul', { class: 'role-list', 'aria-label': 'Model responsibilities' }, roles),
+      run.hostRequests.length ? h('p', { class: 'request-note', text:
+        run.hostRequests.length + (run.hostRequests.length === 1 ? ' host request recorded' : ' host requests recorded') +
+        '. Check Codex for execution details.' }) : null,
+      needsCheck && !action && s.provenance !== 'demo'
+        ? disclosure('prompt-' + run.id, 'Review request for Codex', h('p', { class: 'review-prompt', text: prompt })) : null);
   }
 
   function fact(label, value) {
     return h('div', {}, h('dt', { text: label }), h('dd', {}, value));
   }
 
-  function runActions(run) {
+  function runActions(run, showDiscuss = true) {
     const box = h('div', { class: 'head-actions' });
     const cancel = run.actions.cancel;
     const resume = run.actions.resume;
     box.append(h('div', { class: 'actions' },
-      discussButton('run', run.id),
+      showDiscuss ? discussButton('run', run.id) : null,
       h('button', { class: 'button small', disabled: !cancel.allowed || ui.busy, title: cancel.reason ?? 'Stop this run', onclick: () => openCancel(run) }, 'Cancel'),
       h('button', { class: 'button small', disabled: !resume.allowed || ui.busy, title: resume.reason ?? 'Resume into a new run directory', onclick: () => openResume(run) }, 'Resume…')));
     const reason = !cancel.allowed && !resume.allowed && cancel.reason === resume.reason ? cancel.reason
@@ -901,7 +1398,7 @@ export function mountPanel(root, transport) {
           h('td', { class: 'mono', text: [route.model, route.route].filter(Boolean).join(' · ') || 'not configured' }),
           h('td', {}, status(ROUTE_STATUS, route.status))))))),
       disclosure('route-notes', 'Route details', notes(s.routes.map((route) => [route.label, route.detail]))));
-    return h('div', { class: 'detail usage' }, usage, routes);
+    return h('div', { class: 'detail usage' }, limits(s, true), usage, routes);
   }
 
   // ---------------------------------------------------------------- dialogs
@@ -915,6 +1412,7 @@ export function mountPanel(root, transport) {
     node.addEventListener('close', () => node.remove());
     document.body.append(node);
     node.showModal();
+    return node;
   }
 
   async function openLaunch(profileId) {
