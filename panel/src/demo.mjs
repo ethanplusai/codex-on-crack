@@ -72,6 +72,13 @@ function makeRun(dir, { agentId, parentAgentId = null, phase, mode, startedAt, e
   write(path.join(dir, 'events.public.jsonl'), jsonl(events));
   if (endedAt) {
     write(path.join(dir, 'summary.json'), json({
+      route: 'subscription',
+      allowance: [300, 10080].map((minutes, i) => ({
+        provider: 'claude', minutes, observedAt: Math.floor(Date.parse(endedAt) / 1000),
+        resetsAt: Math.floor(Date.parse(endedAt) / 1000) + [13500, 344000][i], used: [38, 21][i],
+        baseline: {observedAt:Math.floor(Date.parse(startedAt)/1000),
+          resetsAt: Math.floor(Date.parse(endedAt)/1000) + [13500, 344000][i], used:[31,20][i]},
+      })),
       schemaVersion: 1, ok, mode, toolProfile: 'files', failureKind: ok ? null : 'run_failed', sessionId,
       runId: ids.runId, agentId, parentAgentId, phase, startedAt, endedAt,
       wallDurationMs: Date.parse(endedAt) - Date.parse(startedAt),
@@ -93,6 +100,27 @@ export function createDemo({ clock = () => new Date(), base = os.tmpdir() } = {}
   write(path.join(workspace, 'evidence', 'design-actual-r1.png'), wireframe('drift'));
   write(path.join(workspace, 'evidence', 'design-actual-r2.png'), wireframe('reference'));
   write(path.join(workspace, 'evidence', 'final-reference.png'), wireframe('reference'));
+
+  const session = path.join(workspace, 'example.jsonl');
+  const record = (type, payload, minutes) => ({type, payload, timestamp:iso(minutes)});
+  const window = (window_minutes, used_percent, left) => ({
+    window_minutes, used_percent, resets_at: Math.floor(now / 1000) + left,
+  });
+  write(session, jsonl([
+    record('session_meta', {id:'demo-astra'}, 12),
+    record('turn_context', {model:'gpt-6.3-astra'}, 11),
+    record('event_msg', {type:'task_started'}, 10),
+    record('event_msg', {type:'token_count', info:null, rate_limits:{limit_id:'codex',plan_type:'pro',
+      primary:window(300,12,9200),secondary:window(10080,46,224000)}}, 9),
+    record('response_item', {type:'function_call',name:'spawn_agent',call_id:'layout',
+      arguments:json({task_name:'Layout',message:'Make the dashboard cards stack on mobile. Keep the desktop layout unchanged.'})}, 8),
+    record('response_item', {type:'function_call_output',call_id:'layout',output:json({agent_id:'demo-layout'})}, 7),
+    record('response_item', {type:'function_call',name:'spawn_agent',call_id:'checks',
+      arguments:json({task_name:'Tests',message:'Check the layout at phone and desktop widths. Report any overflow.'})}, 6),
+    record('response_item', {type:'function_call_output',call_id:'checks',output:json({agent_id:'demo-checks'})}, 5),
+    record('event_msg', {type:'token_count', info:null, rate_limits:{limit_id:'codex',plan_type:'pro',
+      primary:window(300,16,9200),secondary:window(10080,47,224000)}}, 1),
+  ]));
 
   const designDir = path.join(workspace, 'runs', 'design-lead');
   makeRun(designDir, {
@@ -124,6 +152,7 @@ export function createDemo({ clock = () => new Date(), base = os.tmpdir() } = {}
     schemaVersion: 1,
     stateDir: path.join(root, 'state'),
     workspaces: [{ id: 'demo', root: workspace, label: 'Demo workspace' }],
+    sessions: [{id:'astra', file:session, workspace:'demo', label:'Responsive dashboard', details:true}],
     runs: [
       { id: 'design-lead', dir: designDir, label: 'Design lead', workspace: 'demo' },
       { id: 'implementation-lead', dir: implDir, label: 'Implementation lead', workspace: 'demo' },

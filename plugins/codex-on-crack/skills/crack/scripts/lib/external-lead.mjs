@@ -14,6 +14,7 @@
 //    authenticated control channel owned by the live runner, which then stops
 //    its own child process group. A pid file alone is never trusted.
 import crypto from 'node:crypto';
+import { accumulate, claude } from './windows.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -286,7 +287,10 @@ export class LeadStreamSummarizer {
     const source = typeof rec.timestamp === 'string' && Number.isFinite(Date.parse(rec.timestamp))
       ? { at: new Date(rec.timestamp).toISOString(), atSource: 'stream' }
       : { at: receivedAt, atSource: 'receive-time' };
-    if (rec.type === 'system') this.#system(rec, source);
+    if (rec.type === 'rate_limit_event') {
+      try { this.allowance = accumulate(this.allowance, claude(rec, Math.floor(Date.parse(receivedAt) / 1000))); }
+      catch { this.allowance = []; }
+    } else if (rec.type === 'system') this.#system(rec, source);
     else if (rec.type === 'assistant') this.#assistant(rec, source);
     else if (rec.type === 'user') this.#user(rec, source);
     else if (rec.type === 'result') this.#result(rec);
@@ -604,6 +608,7 @@ export class LeadStreamSummarizer {
 
     return {
       schemaVersion: SCHEMA_VERSION,
+      ...(this.allowance?.length ? { allowance: this.allowance } : {}),
       ok,
       route: LEAD_ROUTE,
       routeKind: LEAD_ROUTE_KIND,
@@ -874,6 +879,20 @@ function timingSafeEqualStrings(a, b) {
   return crypto.timingSafeEqual(left, right);
 }
 
+// File existence signals readiness to the panel and cancellation client.
+// Publish complete JSON without replacing another runner's record.
+export async function publishLeadRecord(file, data) {
+  const temp = path.join(path.dirname(file), '.record-' + crypto.randomUUID());
+  const handle = await fsp.open(temp, 'wx', 0o600);
+  try {
+    try { await handle.writeFile(data); }
+    finally { await handle.close(); }
+    await fsp.link(temp, file);
+  } finally {
+    await fsp.unlink(temp);
+  }
+}
+
 export async function runExternalLead(options = {}) {
   const {
     workspace,
@@ -1025,7 +1044,7 @@ export async function runExternalLead(options = {}) {
   });
 
   if (child.pid) {
-    await fsp.writeFile(files.pid, `${JSON.stringify({
+    await publishLeadRecord(files.pid, `${JSON.stringify({
       runner: RUN_MARKER,
       runnerVersion: RUN_RECORD_VERSION,
       invocationId,
@@ -1041,9 +1060,9 @@ export async function runExternalLead(options = {}) {
       tools: [...tools],
       workspace: realWorkspace,
       argv: [claudeBin, ...args],
-    }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
+    }, null, 2)}\n`);
   }
-  await fsp.writeFile(files.run, `${JSON.stringify({
+  await publishLeadRecord(files.run, `${JSON.stringify({
     schemaVersion: RUN_RECORD_VERSION,
     invocationId,
     mode,
@@ -1062,7 +1081,7 @@ export async function runExternalLead(options = {}) {
     identity,
     profileTransition: profileTransition === null ? null : { ...profileTransition },
     startedAt: startedAt.toISOString(),
-  }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
+  }, null, 2)}\n`);
 
   const splitter = new LineSplitter((line) => {
     summarizer.pushLine(line);
@@ -1161,7 +1180,7 @@ export async function runExternalLead(options = {}) {
     resumeProfile: summarizer.requiredMcpTools,
     files: { stdout: files.stdout, stderr: files.stderr, pid: child.pid ? files.pid : null, run: files.run },
   };
-  await fsp.writeFile(files.summary, `${JSON.stringify(summary, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
+  await publishLeadRecord(files.summary, `${JSON.stringify(summary, null, 2)}\n`);
   await Promise.all([endStream(eventsFile), endStream(publicEventsFile)]);
   return summary;
 }

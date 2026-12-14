@@ -129,6 +129,7 @@ export class ProfileLeases {
   // Record the child and run once spawned, so the lease outlives a crashed
   // controller for as long as its child runs.
   attach(lease, { childPid, runId }) {
+    if(lease.workspace) this.attach(lease.workspace,{childPid,runId});
     lease.doc = { ...lease.doc, childPid: Number.isSafeInteger(childPid) ? childPid : null, runId };
     const tmp = `${lease.file}.${lease.token}.tmp`;
     try {
@@ -142,6 +143,7 @@ export class ProfileLeases {
   release(lease) {
     if (!lease || lease.released) return;
     lease.released = true;
+    if(lease.workspace) this.release(lease.workspace);
     try {
       if (this.holder(lease.profileId)?.token === lease.token) fs.unlinkSync(lease.file);
     } catch { /* already gone */ }

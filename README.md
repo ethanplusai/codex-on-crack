@@ -1,5 +1,7 @@
 # Codex on Crack
 
+[Selective review](plugins/codex-on-crack/skills/crack/references/selective.md) · [Local preview and test protocol](docs/LAB.md) · [Worker choice](docs/OPTIMIZE.md) · [Recovery](docs/RECOVERY.md) · [Adapters](docs/ADAPTERS.md)
+
 **Run your models together. Keep the work in Codex.**
 
 Previously **Astra Flash Orchestrator**. The original Astra + Flash workflow grew
@@ -24,6 +26,10 @@ project data. The workflow is condensed; this is not a live build recording.*
 [Install](INSTALL-IN-CODEX.md) · [Upgrade](docs/UPGRADING.md) ·
 [Workflow](docs/WORKFLOW.md) · [Panel](plugins/codex-on-crack-panel/README.md) ·
 [OpenCode / original installer](INSTALL-IN-OPENCODE.md)
+
+## Follow sessions across projects
+
+[Install both plugins](INSTALL-IN-CODEX.md) and [register the sessions](plugins/codex-on-crack-panel/README.md#register-sessions) you want to follow. The activity board groups leads and workers by project. Select **Tracked requests** to find a handoff after reopening the panel. The coordinator checks each destination before passing along a confirmed instruction. Delivery and replies depend on the client and its recorded events.
 
 ## One conversation, different models
 
@@ -58,10 +64,15 @@ substitute another model or billing route. The current Claude adapter targets
 The optional panel lives alongside your conversation as an embedded MCP App in
 supported Codex hosts. A localhost view is available as a fallback.
 
-Choose a workspace first. Its **Overview**, **Review**, and **Usage & routes**
-then show only that project's registered work:
+Choose a workspace to see its registered work in **Overview**, **Review**,
+**Usage & routes**, **Results** and **Setup**.
 
-- Follow phases, agents, model handoffs, and recorded tool activity.
+- Follow delegated assignments and compare worker records by model.
+- Switch between five-hour and weekly ChatGPT and Claude account readings when available. Other activity can affect both totals.
+- Draft an Off, Ask or Auto setup request for Codex.
+
+- See who planned the work, which worker reported back, and what needs review.
+- Preview a request for Codex to check scope, changes and tests before you send it in supported hosts.
 - Inspect per-run timing and available input, output, and cache counters.
 - Answer visual questions and leave feedback while the conversation continues.
 - Keep decisions tied to the screenshot revision you actually reviewed.
@@ -136,6 +147,16 @@ Your selected model, credentials, and permissions stay under your control.
 Use one active orchestration policy per task.
 
 [Documentation](docs/README.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) ·
+### Direct lead, external worker
+
+DeepSeek and other configured Router workers can run in a separate Codex CLI
+process while the lead stays directly connected to OpenAI. Only the worker
+selects the Router provider. See the [isolated worker guide](plugins/codex-on-crack/skills/crack/references/codex-worker.md)
+for prerequisites, bounded runs, usage records and tool limitations. This avoids
+making every native chat depend on the local Router. It does not establish a
+usage-saving percentage or guarantee equal build quality.
+
+
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Sources](SOURCES.md)
 
 MIT licensed. Not affiliated with OpenAI, Anthropic, or DeepSeek.

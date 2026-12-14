@@ -3,8 +3,8 @@ import {realpathSync} from 'node:fs';
 import path from 'node:path';
 import {Adapter} from './adapter.mjs';
 export class Tail {
- constructor(file,index,details,normalized=false){this.normalized=normalized;this.file=file;try{this.file=path.join(realpathSync(path.dirname(file)),path.basename(file));}catch{}this.index=index;this.details=details;this.reset();this.status='Waiting'}
- reset(){this.adapter=new Adapter({source:`source-${this.index}`,details:this.details,normalized:this.normalized});this.offset=0;this.pending=Buffer.alloc(0);this.line=0;this.ino=null;this.discard=false}
+ constructor(file,index,details,normalized=false,factory=null){this.factory=factory;this.normalized=normalized;this.file=file;try{this.file=path.join(realpathSync(path.dirname(file)),path.basename(file));}catch{}this.index=index;this.details=details;this.reset();this.status='Waiting'}
+ reset(){this.adapter=this.factory?.()??new Adapter({source:`source-${this.index}`,details:this.details,normalized:this.normalized});this.offset=0;this.pending=Buffer.alloc(0);this.line=0;this.ino=null;this.discard=false}
  async poll(){
   let handle;
   try{

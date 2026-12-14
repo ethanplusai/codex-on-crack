@@ -128,7 +128,8 @@ export function validatePanelConfig(doc) {
       uniqueIds(doc.sessions, 'session', problems);
       for (const entry of doc.sessions) {
         if (!isPlainObject(entry)) { problems.push('Session must be an object.'); continue; }
-        checkKeys(entry, new Set(['id','file','label','workspace','details']), 'session', problems);
+        checkKeys(entry, new Set(['id','file','label','workspace','details','provider','usageStream']), 'session', problems);
+        if(entry.provider!==undefined && !['codex','claude'].includes(entry.provider)) problems.push('Unknown session provider.');
         const workspace = workspaceRef(entry.workspace, 'session.workspace');
         const name = label(entry.label, entry.id);
         if (!name) problems.push('Session label must be non-empty.');
@@ -139,7 +140,14 @@ export function validatePanelConfig(doc) {
         try { valid = typeof entry.file === 'string' && path.isAbsolute(entry.file) && entry.file.endsWith('.jsonl') && fs.realpathSync(entry.file) === entry.file && fs.lstatSync(entry.file).isFile(); } catch {}
         if (!valid) problems.push('Session file must be an existing canonical absolute JSONL file, not a symlink.');
         if (runs.some(r=>r.id===entry.id)) problems.push('Session and run ids must be distinct.');
-        if (valid && name) sessions.push({id:entry.id,file:entry.file,label:name,workspace,details:entry.details===true});
+        if(entry.usageStream!==undefined) {
+          const stream=entry.usageStream;
+          let ok=false;
+          try {ok=entry.provider==='claude' && typeof stream==='string' && stream.endsWith('.jsonl') &&
+            stream!==entry.file && fs.realpathSync(stream)===stream && fs.lstatSync(stream).isFile();}catch{}
+          if(!ok)problems.push('Only a separate canonical Claude usage stream is supported.');
+        }
+        if (valid && name) sessions.push({id:entry.id,file:entry.file,label:name,workspace,...(entry.provider==='claude'?{provider:'claude',usageStream:entry.usageStream}:{}),details:entry.details===true});
       }
     }
   }

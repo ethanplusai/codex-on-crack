@@ -108,7 +108,9 @@ checkpoint before creating worktrees. The helper never commits automatically.
 ## `provider_incompatible` or `role_conflict`
 
 A model appearing in a catalog does not prove that the parent provider can serve
-it. Select an already compatible parent profile; do not rewrite routing to
+it. For an external worker under a direct native lead, use the isolated
+[Codex CLI worker](../plugins/codex-on-crack/skills/crack/references/codex-worker.md).
+Do not rewrite global routing to
 silence this check. An inline role definition may override the generated file.
 Resolve that specific conflict deliberately. Always dispatch the exact configured
 role: a default agent may use a different model.

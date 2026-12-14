@@ -43,7 +43,12 @@ Read-only roles set `writes = false`. Use capability/route checks, not a model's
 brand, to determine whether a proposed setup is compatible. A model recommendation
 does not grant permission to share private source with a new provider.
 
-The current adapter conservatively checks the inherited parent provider.
+The native adapter checks the inherited parent provider. Native child agents
+cannot override that provider. For a direct OpenAI lead with a Router worker,
+use the isolated Codex CLI route in `../crack/references/codex-worker.md` instead
+of generating a native role or changing the parent endpoint.
+
+The native adapter conservatively checks the inherited parent provider.
 Native-model and Router-model catalog entries may both exist without a compatible
 mixed-provider session. Stop and explain an incompatible route; do not rewrite
 endpoints, credentials, or permissions. Custom-role model settings take precedence

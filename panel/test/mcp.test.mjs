@@ -67,7 +67,7 @@ for (const [label, entry] of [['source', path.join(DEV_ROOT, 'src/cli.mjs')], ['
     }
 
     // Everything that records a decision or changes lifecycle is app-only.
-    for (const name of ['panel_session', 'panel_state', 'panel_artifact', 'panel_decide', 'panel_launch', 'panel_cancel', 'panel_resume', 'panel_demo_revise', 'search_mentions']) {
+    for (const name of ['panel_session', 'panel_state', 'panel_relay', 'panel_artifact', 'panel_decide', 'panel_launch', 'panel_cancel', 'panel_resume', 'panel_demo_revise', 'search_mentions']) {
       assert.deepEqual(byName.get(name)?._meta?.ui?.visibility, ['app'], `${name} must be app-only`);
     }
     // The SDK's settings tools stay as the SDK registers them; they carry view preferences only.
@@ -255,4 +255,70 @@ test('live MCP session registration becomes visible without replacing its contro
  const doc=JSON.parse(fs.readFileSync(configPath));doc.sessions=[{id:'host',file,workspace:doc.workspaces[0].id,label:'Research host'}];fs.writeFileSync(configPath,JSON.stringify(doc));
  const after=(await client.callTool({name:'crack_panel',arguments:{}})).structuredContent.snapshot;
  assert.equal(after.session,before.session);assert.ok(after.runs.some(r=>r.id==='host'));assert.deepEqual(after.profiles,before.profiles);
+});
+
+test('separate MCP processes recover reservations, reject racing sends and reconcile a later reply',
+  {skip:!ready},async t=>{
+  const ws=await workspace(t);
+  const file=path.join(ws.base,'source.jsonl');
+  const timestamp=new Date().toISOString();
+  const row=(type,payload)=>JSON.stringify({timestamp,type,payload})+'\n';
+  const event=(type,extra={})=>row('event_msg',{type,turn_id:'test-turn',...extra});
+  fs.writeFileSync(file,row('session_meta',{id:'synthetic-thread'})+event('task_started')+event('task_complete'));
+  const config=await writeConfig(ws);
+  const doc=JSON.parse(fs.readFileSync(config));
+  doc.sessions=[{file,id:'registered',workspace:'work',label:'Example'}];
+  fs.writeFileSync(config,JSON.stringify(doc));
+  const open=async entry=>{
+    const client=await connect(t,entry,config);
+    const call=(name,args={})=>client.callTool({name,arguments:args});
+    const nonce=(await call('panel_session')).structuredContent.nonce;
+    return {
+      close:()=>client.close(),
+      read:async()=> (await call('panel_state')).structuredContent.snapshot.runs.find(r=>r.id==='registered'),
+      write:args=>call('panel_relay',{demo:false,nonce,...args})
+    };
+  };
+  const first=await open(path.join(DEV_ROOT,'src/cli.mjs'));
+  const second=await open('./server/panel.mjs');
+  const run=await first.read();
+  const source=run.agents.find(a=>a.isSource);
+  const {createHash}=await import('node:crypto');
+  const messages=['a','b'].map(c=>'[relay:'+c.repeat(32)+'] synthetic-private-prompt');
+  const requests=messages.map(message=>({target:source.id,runId:run.id,workspaceId:'work',last:source.last,
+    digest:createHash('sha256').update(message).digest('hex'),previous:null,action:'reserve'}));
+  for(const change of [{nonce:'invalid'},{demo:true},{workspaceId:'other'},{last:'yesterday'}]){
+    assert.equal((await first.write({...requests[0],...change})).isError,true);
+  }
+  assert.equal((await first.read()).relay,null);
+  const race=await Promise.all([first.write(requests[0]),second.write(requests[1])]);
+  assert.equal(race.filter(x=>!x.isError).length,1,JSON.stringify(race));
+  const winner=race.findIndex(x=>!x.isError);
+  const active=requests[winner], other=requests[1-winner];
+  await first.close();await second.close();
+  const reopened=await open('./server/panel.mjs');
+  assert.deepEqual((await reopened.read()).relay,{digest:active.digest,state:'unknown'});
+  assert.equal((await reopened.write({...other,previous:active.digest})).isError,true);
+  assert.equal((await reopened.write({...other,action:'dismiss'})).isError,true);
+  assert.ok(!(await reopened.write({...active,action:'accept'})).isError);
+  const record=path.join(ws.state,fs.readdirSync(ws.state).find(n=>n.startsWith('relay-')));
+  const raw=fs.readFileSync(record,'utf8');
+  assert.equal(fs.statSync(record).mode&0o777,0o600);
+  assert.deepEqual(Object.keys(JSON.parse(raw)).sort(),['binding','digest','state','version']);
+  assert.ok(!raw.includes(ws.base)&&!raw.includes('synthetic')&&!raw.includes(source.id));
+  fs.appendFileSync(file,event('task_started')+event('user_message',{message:messages[winner]})+
+    event('task_complete',{last_agent_message:'synthetic-private-answer'}));
+  const finished=await reopened.read();
+  assert.equal(finished.relay.state,'requested');
+  assert.deepEqual(finished.relayReceipts,[{digest:active.digest,state:'replied'}]);
+  assert.ok(!(await reopened.write({...other,previous:active.digest})).isError);
+  assert.equal((await reopened.write({...active,action:'dismiss'})).isError,true);
+  assert.ok(!(await reopened.write({...other,action:'dismiss'})).isError);
+  assert.equal((await reopened.read()).relay,null);
+  fs.symlinkSync(file,record);
+  const guarded=await reopened.read();
+  assert.equal(guarded.relay.state,'unknown');
+  assert.ok(guarded.errors.length);
+  assert.equal((await reopened.write(other)).isError,true);
+  assert.ok(fs.lstatSync(record).isSymbolicLink());
 });

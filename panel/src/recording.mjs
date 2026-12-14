@@ -54,6 +54,11 @@ export function createRecording({out,configPath=null,sourcesPath=null,details=fa
         const digest=crypto.createHash('sha256').update(JSON.stringify(config)).digest('hex');
         if(configVersions.at(-1)?.sha256!==digest){configVersions.push({at,sha256:digest,config});write(dir,'config-history.json',json(configVersions));}
         controller=new PanelController({config,clock});if(sessionObserver)controller.sessionObserver=sessionObserver;else sessionObserver=controller.sessionObserver;snapshot=await controller.snapshot();
+        // Record project activity without exporting account-level readings.
+        for (const run of snapshot.runs) {
+          delete run.allowance;
+          if (!details) for (const agent of run.agents) delete agent.assignment;
+        }
         for(const review of snapshot.reviews)for(const side of ['reference','actual']) {
           const hash=review[side]?.sha256;if(!hash)continue;
           const target=path.join(dir,'images',hash+'.json');if(fs.existsSync(target))continue;

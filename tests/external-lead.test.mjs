@@ -11,7 +11,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { ROOT, SCRIPTS } from './helpers.mjs';
 import {
   EXTERNAL_LEAD_MODEL, LEAD_FILE_TOOLS, RUN_MARKER,
-  buildLeadArgs, buildLeadEnv, cancelRun, canonicalInside, canonicalPathSync, leadDoctor, runExternalLead, validateLeadConfig,
+  publishLeadRecord, buildLeadArgs, buildLeadEnv, cancelRun, canonicalInside, canonicalPathSync, leadDoctor, runExternalLead, validateLeadConfig,
 } from '../plugins/codex-on-crack/skills/crack/scripts/lib/external-lead.mjs';
 import {
   hostActionEnvelope, isInsideRoot, normalizePath, toPublicEvent, usageDelta, usageProvenance,
@@ -919,6 +919,24 @@ test('cancel fails closed for completed runs, spoofed markers, and stale pids', 
   await fsp.writeFile(path.join(foreign, 'pid.json'), JSON.stringify({ pid: process.pid, processGroup: process.pid }));
   const foreignResult = await cancelRun({ runDir: foreign, timeoutMs: 500 });
   assert.equal(foreignResult.status, 'refused');
+});
+
+test('a run record is complete on first observation and only one publisher wins', async t => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'crack-publish-'));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'summary.json');
+  const payload = 'x'.repeat(512 * 1024);
+  const writes = Promise.allSettled(Array.from({length: 12}, (_, i) =>
+    publishLeadRecord(file, JSON.stringify({i, payload}))));
+  await waitFor(() => fs.existsSync(file));
+  const first = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(first.payload.length, payload.length);
+  const settled = await writes;
+  assert.equal(settled[first.i].status, 'fulfilled');
+  assert.equal(settled.filter(r => r.reason?.code === 'EEXIST').length, 11);
+  assert.deepEqual(await fsp.readdir(dir), ['summary.json']);
+  assert.equal((await fsp.stat(file)).mode & 0o077, 0);
+  assert.deepEqual(JSON.parse(await fsp.readFile(file, 'utf8')), first);
 });
 
 test('cancel stops a live run through its authenticated control endpoint', async (t) => {

@@ -1,0 +1,2499 @@
+[
+  {
+    "id": "storefront-cart",
+    "project": "storefront",
+    "prompt": "Write one Python expression using x. x is a list of item prices in cents. Return the total in cents, including zero for an empty cart.",
+    "public": [
+      [
+        [
+          350,
+          600
+        ],
+        950
+      ],
+      [
+        [
+          125
+        ],
+        125
+      ],
+      [
+        [
+          10,
+          15,
+          25
+        ],
+        50
+      ]
+    ],
+    "hidden": [
+      [
+        [],
+        0
+      ],
+      [
+        [
+          0,
+          0
+        ],
+        0
+      ],
+      [
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        4
+      ],
+      [
+        [
+          1099,
+          0,
+          69
+        ],
+        1168
+      ],
+      [
+        [
+          99000,
+          1
+        ],
+        99001
+      ],
+      [
+        [
+          8,
+          3,
+          8,
+          3,
+          8
+        ],
+        30
+      ]
+    ]
+  },
+  {
+    "id": "storefront-gift",
+    "project": "storefront",
+    "prompt": "Write one Python expression using x. x is a cart subtotal in cents. Return the amount left to pay after applying a 500-cent gift card. Never return a negative amount.",
+    "public": [
+      [
+        900,
+        400
+      ],
+      [
+        200,
+        0
+      ],
+      [
+        1100,
+        600
+      ]
+    ],
+    "hidden": [
+      [
+        0,
+        0
+      ],
+      [
+        499,
+        0
+      ],
+      [
+        500,
+        0
+      ],
+      [
+        501,
+        1
+      ],
+      [
+        99999,
+        99499
+      ],
+      [
+        1,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "storefront-sku",
+    "project": "storefront",
+    "prompt": "Write one Python expression using x. x is an item code string. Remove whitespace only at both ends, uppercase the letters and change every underscore into a hyphen.",
+    "public": [
+      [
+        " ab_02 ",
+        "AB-02"
+      ],
+      [
+        "q_x_a",
+        "Q-X-A"
+      ],
+      [
+        "xy9",
+        "XY9"
+      ]
+    ],
+    "hidden": [
+      [
+        "_",
+        "-"
+      ],
+      [
+        "  ",
+        ""
+      ],
+      [
+        "a  b_",
+        "A  B-"
+      ],
+      [
+        "__a__",
+        "--A--"
+      ],
+      [
+        "\tTest_1\n",
+        "TEST-1"
+      ],
+      [
+        "0123",
+        "0123"
+      ]
+    ]
+  },
+  {
+    "id": "storefront-promotion",
+    "project": "storefront",
+    "prompt": "Write one Python expression using x. x is a nonnegative number of identical products. Every third product in the cart is free. Return the number the customer pays for.",
+    "public": [
+      [
+        5,
+        4
+      ],
+      [
+        6,
+        4
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "hidden": [
+      [
+        0,
+        0
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        4,
+        3
+      ],
+      [
+        10,
+        7
+      ],
+      [
+        301,
+        201
+      ]
+    ]
+  },
+  {
+    "id": "storefront-delivery",
+    "project": "storefront",
+    "prompt": "Write one Python expression using x. x is a dict with subtotal in cents and a boolean member. Return shipping cost in cents. Members ship free, as do carts of at least 4000 cents. Otherwise charge 495 cents.",
+    "public": [
+      [
+        {
+          "subtotal": 500,
+          "member": false
+        },
+        495
+      ],
+      [
+        {
+          "subtotal": 100,
+          "member": true
+        },
+        0
+      ],
+      [
+        {
+          "subtotal": 7000,
+          "member": false
+        },
+        0
+      ]
+    ],
+    "hidden": [
+      [
+        {
+          "subtotal": 0,
+          "member": false
+        },
+        495
+      ],
+      [
+        {
+          "subtotal": 0,
+          "member": true
+        },
+        0
+      ],
+      [
+        {
+          "subtotal": 3999,
+          "member": false
+        },
+        495
+      ],
+      [
+        {
+          "subtotal": 4000,
+          "member": false
+        },
+        0
+      ],
+      [
+        {
+          "subtotal": 4001,
+          "member": true
+        },
+        0
+      ],
+      [
+        {
+          "subtotal": 3999,
+          "member": true
+        },
+        0
+      ]
+    ]
+  },
+  {
+    "id": "music-length",
+    "project": "music",
+    "prompt": "Write one Python expression using x. x is a whole number of elapsed seconds. Return the seconds component of the playback clock, from 0 through 59.",
+    "public": [
+      [
+        75,
+        15
+      ],
+      [
+        191,
+        11
+      ],
+      [
+        20,
+        20
+      ]
+    ],
+    "hidden": [
+      [
+        0,
+        0
+      ],
+      [
+        59,
+        59
+      ],
+      [
+        60,
+        0
+      ],
+      [
+        61,
+        1
+      ],
+      [
+        3600,
+        0
+      ],
+      [
+        7261,
+        1
+      ]
+    ]
+  },
+  {
+    "id": "music-rewind",
+    "project": "music",
+    "prompt": "Write one Python expression using x. x is a list of track names. Return a list in reverse order, preserving duplicates.",
+    "public": [
+      [
+        [
+          "a",
+          "b",
+          "c"
+        ],
+        [
+          "c",
+          "b",
+          "a"
+        ]
+      ],
+      [
+        [
+          "intro",
+          "outro"
+        ],
+        [
+          "outro",
+          "intro"
+        ]
+      ],
+      [
+        [
+          "x",
+          "y",
+          "x",
+          "z"
+        ],
+        [
+          "z",
+          "x",
+          "y",
+          "x"
+        ]
+      ]
+    ],
+    "hidden": [
+      [
+        [],
+        []
+      ],
+      [
+        [
+          "a"
+        ],
+        [
+          "a"
+        ]
+      ],
+      [
+        [
+          "",
+          "!"
+        ],
+        [
+          "!",
+          ""
+        ]
+      ],
+      [
+        [
+          "a",
+          "a"
+        ],
+        [
+          "a",
+          "a"
+        ]
+      ],
+      [
+        [
+          "test",
+          "demo",
+          "live",
+          "bonus",
+          "final"
+        ],
+        [
+          "final",
+          "bonus",
+          "live",
+          "demo",
+          "test"
+        ]
+      ],
+      [
+        [
+          "02",
+          "01",
+          "10"
+        ],
+        [
+          "10",
+          "01",
+          "02"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "music-queue",
+    "project": "music",
+    "prompt": "Write one Python expression using x. x is a list of queued song IDs. Return the first three as a list in the original order, or all IDs if fewer than three.",
+    "public": [
+      [
+        [
+          9,
+          2,
+          1,
+          7
+        ],
+        [
+          9,
+          2,
+          1
+        ]
+      ],
+      [
+        [
+          3,
+          5
+        ],
+        [
+          3,
+          5
+        ]
+      ],
+      [
+        [
+          2,
+          7,
+          3,
+          9,
+          8
+        ],
+        [
+          2,
+          7,
+          3
+        ]
+      ]
+    ],
+    "hidden": [
+      [
+        [],
+        []
+      ],
+      [
+        [
+          9
+        ],
+        [
+          9
+        ]
+      ],
+      [
+        [
+          8,
+          2,
+          4
+        ],
+        [
+          8,
+          2,
+          4
+        ]
+      ],
+      [
+        [
+          3,
+          3,
+          3,
+          3
+        ],
+        [
+          3,
+          3,
+          3
+        ]
+      ],
+      [
+        [
+          0,
+          1,
+          0,
+          2,
+          4,
+          6
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      [
+        [
+          40,
+          2,
+          19,
+          1
+        ],
+        [
+          40,
+          2,
+          19
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "music-cycle",
+    "project": "music",
+    "prompt": "Write one Python expression using x. x is a list of track IDs. Move the first track to the end once and return the updated list. An empty queue stays empty.",
+    "public": [
+      [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          2,
+          3,
+          1
+        ]
+      ],
+      [
+        [
+          90,
+          30
+        ],
+        [
+          30,
+          90
+        ]
+      ],
+      [
+        [
+          2,
+          2,
+          3,
+          4
+        ],
+        [
+          2,
+          3,
+          4,
+          2
+        ]
+      ]
+    ],
+    "hidden": [
+      [
+        [],
+        []
+      ],
+      [
+        [
+          5
+        ],
+        [
+          5
+        ]
+      ],
+      [
+        [
+          8,
+          8
+        ],
+        [
+          8,
+          8
+        ]
+      ],
+      [
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          2,
+          1,
+          1
+        ]
+      ],
+      [
+        [
+          99,
+          0,
+          5,
+          0,
+          2
+        ],
+        [
+          0,
+          5,
+          0,
+          2,
+          99
+        ]
+      ],
+      [
+        [
+          0,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          0
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "music-volume",
+    "project": "music",
+    "prompt": "Write one Python expression using x. x is a requested playback volume as an integer. Return the closest allowed volume in the inclusive range 0 through 100.",
+    "public": [
+      [
+        -7,
+        0
+      ],
+      [
+        33,
+        33
+      ],
+      [
+        130,
+        100
+      ]
+    ],
+    "hidden": [
+      [
+        -1,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        99,
+        99
+      ],
+      [
+        100,
+        100
+      ],
+      [
+        101,
+        100
+      ]
+    ]
+  },
+  {
+    "id": "warehouse-cartons",
+    "project": "warehouse",
+    "prompt": "Write one Python expression using x. x is the number of units to ship, a nonnegative integer. A carton fits up to 12 units. Return the minimum number of cartons needed.",
+    "public": [
+      [
+        15,
+        2
+      ],
+      [
+        36,
+        3
+      ],
+      [
+        7,
+        1
+      ]
+    ],
+    "hidden": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        11,
+        1
+      ],
+      [
+        12,
+        1
+      ],
+      [
+        13,
+        2
+      ],
+      [
+        121,
+        11
+      ]
+    ]
+  },
+  {
+    "id": "warehouse-bins",
+    "project": "warehouse",
+    "prompt": "Write one Python expression using x. x is a list of scanned bin IDs. Return how many different IDs were seen.",
+    "public": [
+      [
+        [
+          1,
+          2,
+          2,
+          3
+        ],
+        3
+      ],
+      [
+        [
+          3,
+          3
+        ],
+        1
+      ],
+      [
+        [
+          8,
+          2,
+          0,
+          4
+        ],
+        4
+      ]
+    ],
+    "hidden": [
+      [
+        [],
+        0
+      ],
+      [
+        [
+          9
+        ],
+        1
+      ],
+      [
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        1
+      ],
+      [
+        [
+          0,
+          0,
+          3,
+          3,
+          0
+        ],
+        2
+      ],
+      [
+        [
+          5,
+          4,
+          5,
+          4,
+          5,
+          3
+        ],
+        3
+      ],
+      [
+        [
+          11,
+          1,
+          11,
+          21,
+          1
+        ],
+        3
+      ]
+    ]
+  },
+  {
+    "id": "warehouse-shortfall",
+    "project": "warehouse",
+    "prompt": "Write one Python expression using x. x is a dict of integer quantities needed and stocked. Return how many additional units are required, or zero if stock is sufficient.",
+    "public": [
+      [
+        {
+          "needed": 20,
+          "stocked": 7
+        },
+        13
+      ],
+      [
+        {
+          "needed": 2,
+          "stocked": 8
+        },
+        0
+      ],
+      [
+        {
+          "needed": 15,
+          "stocked": 4
+        },
+        11
+      ]
+    ],
+    "hidden": [
+      [
+        {
+          "needed": 0,
+          "stocked": 0
+        },
+        0
+      ],
+      [
+        {
+          "needed": 6,
+          "stocked": 6
+        },
+        0
+      ],
+      [
+        {
+          "needed": 9,
+          "stocked": 8
+        },
+        1
+      ],
+      [
+        {
+          "needed": 10,
+          "stocked": 11
+        },
+        0
+      ],
+      [
+        {
+          "needed": 30,
+          "stocked": 0
+        },
+        30
+      ],
+      [
+        {
+          "needed": 0,
+          "stocked": 3
+        },
+        0
+      ]
+    ]
+  },
+  {
+    "id": "warehouse-picker",
+    "project": "warehouse",
+    "prompt": "Write one Python expression using x. x is a nonempty list of positive integer shelf distances. Return the zero-based position of the nearest shelf. Ties go to the earliest position.",
+    "public": [
+      [
+        [
+          7,
+          2,
+          8
+        ],
+        1
+      ],
+      [
+        [
+          3,
+          9
+        ],
+        0
+      ],
+      [
+        [
+          8,
+          6,
+          3
+        ],
+        2
+      ]
+    ],
+    "hidden": [
+      [
+        [
+          9
+        ],
+        0
+      ],
+      [
+        [
+          5,
+          5
+        ],
+        0
+      ],
+      [
+        [
+          4,
+          2,
+          2
+        ],
+        1
+      ],
+      [
+        [
+          6,
+          3,
+          2,
+          1
+        ],
+        3
+      ],
+      [
+        [
+          1,
+          9,
+          1
+        ],
+        0
+      ],
+      [
+        [
+          9,
+          8,
+          1,
+          1,
+          9
+        ],
+        2
+      ]
+    ]
+  },
+  {
+    "id": "warehouse-labels",
+    "project": "warehouse",
+    "prompt": "Write one Python expression using x. x is a string containing comma-separated package IDs, with no empty IDs. Return the count of IDs. The empty string represents no packages.",
+    "public": [
+      [
+        "AA,BB,CC",
+        3
+      ],
+      [
+        "box-1",
+        1
+      ],
+      [
+        "A,B",
+        2
+      ]
+    ],
+    "hidden": [
+      [
+        "",
+        0
+      ],
+      [
+        "x,x",
+        2
+      ],
+      [
+        "0",
+        1
+      ],
+      [
+        "a,b,c,d,e,f",
+        6
+      ],
+      [
+        "abc,d,abc",
+        3
+      ],
+      [
+        "P1,P2,P3,P4",
+        4
+      ]
+    ]
+  },
+  {
+    "id": "helpdesk-priority",
+    "project": "helpdesk",
+    "prompt": "Write one Python expression using x. x is a ticket dict. Return its priority string if present. If the key priority is missing, return the string normal. Keep an existing empty string.",
+    "public": [
+      [
+        {
+          "priority": "urgent"
+        },
+        "urgent"
+      ],
+      [
+        {
+          "id": 8
+        },
+        "normal"
+      ],
+      [
+        {
+          "priority": "low"
+        },
+        "low"
+      ]
+    ],
+    "hidden": [
+      [
+        {},
+        "normal"
+      ],
+      [
+        {
+          "priority": ""
+        },
+        ""
+      ],
+      [
+        {
+          "priority": "normal"
+        },
+        "normal"
+      ],
+      [
+        {
+          "id": 3,
+          "priority": "P2"
+        },
+        "P2"
+      ],
+      [
+        {
+          "Priority": "P1"
+        },
+        "normal"
+      ],
+      [
+        {
+          "subject": "priority"
+        },
+        "normal"
+      ]
+    ]
+  },
+  {
+    "id": "helpdesk-reply",
+    "project": "helpdesk",
+    "prompt": "Write one Python expression using x. x is an email subject string. Return a boolean indicating whether it starts with Re: after trimming whitespace, ignoring case.",
+    "public": [
+      [
+        "Re: help",
+        true
+      ],
+      [
+        "new case",
+        false
+      ],
+      [
+        " RE: test",
+        true
+      ]
+    ],
+    "hidden": [
+      [
+        "re:",
+        true
+      ],
+      [
+        " re : new",
+        false
+      ],
+      [
+        "Fwd: Re: ticket",
+        false
+      ],
+      [
+        "",
+        false
+      ],
+      [
+        "\tRe:a",
+        true
+      ],
+      [
+        "rE: RE: b",
+        true
+      ]
+    ]
+  },
+  {
+    "id": "helpdesk-backlog",
+    "project": "helpdesk",
+    "prompt": "Write one Python expression using x. x is a list of case status strings. Return the number whose status is exactly the lowercase word open.",
+    "public": [
+      [
+        [
+          "open",
+          "closed",
+          "open"
+        ],
+        2
+      ],
+      [
+        [
+          "new"
+        ],
+        0
+      ],
+      [
+        [
+          "open",
+          "pending"
+        ],
+        1
+      ]
+    ],
+    "hidden": [
+      [
+        [],
+        0
+      ],
+      [
+        [
+          "open"
+        ],
+        1
+      ],
+      [
+        [
+          "OPEN"
+        ],
+        0
+      ],
+      [
+        [
+          "reopen",
+          "open "
+        ],
+        0
+      ],
+      [
+        [
+          "open",
+          "open",
+          "open"
+        ],
+        3
+      ],
+      [
+        [
+          "closed",
+          "Open",
+          "open"
+        ],
+        1
+      ]
+    ]
+  },
+  {
+    "id": "helpdesk-redaction",
+    "project": "helpdesk",
+    "prompt": "Write one Python expression using x. x is a customer reference string. Return a string with every character except the final four replaced by an asterisk. References of length four or less stay unchanged.",
+    "public": [
+      [
+        "abc12345",
+        "****2345"
+      ],
+      [
+        "Q9Z",
+        "Q9Z"
+      ],
+      [
+        "AX-009",
+        "**-009"
+      ]
+    ],
+    "hidden": [
+      [
+        "",
+        ""
+      ],
+      [
+        "a",
+        "a"
+      ],
+      [
+        "ABCD",
+        "ABCD"
+      ],
+      [
+        "12345",
+        "*2345"
+      ],
+      [
+        "AB CD EF",
+        "****D EF"
+      ],
+      [
+        "000123456789",
+        "********6789"
+      ]
+    ]
+  },
+  {
+    "id": "helpdesk-sla",
+    "project": "helpdesk",
+    "prompt": "Write one Python expression using x. x is the nonnegative number of minutes a ticket has waited. Return the string green below 30, amber from 30 through 59, and red at 60 or above.",
+    "public": [
+      [
+        14,
+        "green"
+      ],
+      [
+        41,
+        "amber"
+      ],
+      [
+        120,
+        "red"
+      ]
+    ],
+    "hidden": [
+      [
+        0,
+        "green"
+      ],
+      [
+        29,
+        "green"
+      ],
+      [
+        30,
+        "amber"
+      ],
+      [
+        31,
+        "amber"
+      ],
+      [
+        59,
+        "amber"
+      ],
+      [
+        60,
+        "red"
+      ]
+    ]
+  },
+  {
+    "id": "weather-swing",
+    "project": "weather",
+    "prompt": "Write one Python expression using x. x is a nonempty list of hourly Celsius readings. Return the difference between the warmest and coldest readings.",
+    "public": [
+      [
+        [
+          8,
+          4,
+          9
+        ],
+        5
+      ],
+      [
+        [
+          -2,
+          6
+        ],
+        8
+      ],
+      [
+        [
+          10,
+          5,
+          7,
+          4
+        ],
+        6
+      ]
+    ],
+    "hidden": [
+      [
+        [
+          0
+        ],
+        0
+      ],
+      [
+        [
+          3,
+          3
+        ],
+        0
+      ],
+      [
+        [
+          -5,
+          -9,
+          -4
+        ],
+        5
+      ],
+      [
+        [
+          -1,
+          0,
+          1
+        ],
+        2
+      ],
+      [
+        [
+          14,
+          -23,
+          40,
+          8
+        ],
+        63
+      ],
+      [
+        [
+          -1,
+          -1
+        ],
+        0
+      ]
+    ]
+  },
+  {
+    "id": "weather-frost",
+    "project": "weather",
+    "prompt": "Write one Python expression using x. x is a list of overnight Celsius readings. Return True if at least one is below zero. Zero itself is safe. Return False if no readings exist.",
+    "public": [
+      [
+        [
+          1,
+          -3,
+          4
+        ],
+        true
+      ],
+      [
+        [
+          4,
+          8
+        ],
+        false
+      ],
+      [
+        [
+          0,
+          1
+        ],
+        false
+      ]
+    ],
+    "hidden": [
+      [
+        [],
+        false
+      ],
+      [
+        [
+          -1
+        ],
+        true
+      ],
+      [
+        [
+          0
+        ],
+        false
+      ],
+      [
+        [
+          3,
+          0,
+          -1
+        ],
+        true
+      ],
+      [
+        [
+          0,
+          0,
+          0
+        ],
+        false
+      ],
+      [
+        [
+          -2,
+          -1,
+          -3
+        ],
+        true
+      ]
+    ]
+  },
+  {
+    "id": "weather-average",
+    "project": "weather",
+    "prompt": "Write one Python expression using x. x is a nonempty list of Celsius readings. Return the arithmetic mean rounded to one decimal place as a number.",
+    "public": [
+      [
+        [
+          3,
+          4
+        ],
+        3.5
+      ],
+      [
+        [
+          4,
+          8,
+          9
+        ],
+        7.0
+      ],
+      [
+        [
+          -3,
+          6
+        ],
+        1.5
+      ]
+    ],
+    "hidden": [
+      [
+        [
+          0
+        ],
+        0.0
+      ],
+      [
+        [
+          -7,
+          -8
+        ],
+        -7.5
+      ],
+      [
+        [
+          -3,
+          0,
+          1
+        ],
+        -0.7
+      ],
+      [
+        [
+          3,
+          3,
+          3
+        ],
+        3.0
+      ],
+      [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        3.0
+      ],
+      [
+        [
+          10,
+          9,
+          9,
+          8,
+          6,
+          5
+        ],
+        7.8
+      ]
+    ]
+  },
+  {
+    "id": "weather-bearing",
+    "project": "weather",
+    "prompt": "Write one Python expression using x. x is a whole wind bearing in degrees, possibly negative or several turns around. Return the equivalent direction in the range 0 through 359.",
+    "public": [
+      [
+        450,
+        90
+      ],
+      [
+        -20,
+        340
+      ],
+      [
+        45,
+        45
+      ]
+    ],
+    "hidden": [
+      [
+        0,
+        0
+      ],
+      [
+        359,
+        359
+      ],
+      [
+        360,
+        0
+      ],
+      [
+        -360,
+        0
+      ],
+      [
+        -721,
+        359
+      ],
+      [
+        1081,
+        1
+      ]
+    ]
+  },
+  {
+    "id": "weather-rain",
+    "project": "weather",
+    "prompt": "Write one Python expression using x. x is a list of daily rainfall totals. Return the sum over just the last seven days, using all available days when fewer, or zero with no readings.",
+    "public": [
+      [
+        [
+          5,
+          1,
+          0
+        ],
+        6
+      ],
+      [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        35
+      ],
+      [
+        [
+          2,
+          0,
+          1,
+          2,
+          3,
+          4,
+          1,
+          2,
+          3
+        ],
+        16
+      ]
+    ],
+    "hidden": [
+      [
+        [],
+        0
+      ],
+      [
+        [
+          3
+        ],
+        3
+      ],
+      [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        7
+      ],
+      [
+        [
+          100,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        0
+      ],
+      [
+        [
+          9,
+          7,
+          5,
+          3,
+          1,
+          0
+        ],
+        25
+      ],
+      [
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          2,
+          1,
+          2,
+          1,
+          2,
+          1,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        11
+      ]
+    ]
+  },
+  {
+    "id": "publishing-words",
+    "project": "publishing",
+    "prompt": "Write one Python expression using x. x is a paragraph string. Return the number of whitespace-separated words. Runs of whitespace between words count as one separator.",
+    "public": [
+      [
+        "hello world",
+        2
+      ],
+      [
+        " three  small words ",
+        3
+      ],
+      [
+        "book",
+        1
+      ]
+    ],
+    "hidden": [
+      [
+        "",
+        0
+      ],
+      [
+        "   ",
+        0
+      ],
+      [
+        "a\nb\tc",
+        3
+      ],
+      [
+        "one-two",
+        1
+      ],
+      [
+        "  hi\n",
+        1
+      ],
+      [
+        "A! B?  C. D",
+        4
+      ]
+    ]
+  },
+  {
+    "id": "publishing-slug",
+    "project": "publishing",
+    "prompt": "Write one Python expression using x. x is an ASCII article title. Return its lowercase words joined by single hyphens. Ignore surrounding whitespace and collapse internal whitespace runs. Preserve punctuation.",
+    "public": [
+      [
+        "Hello World",
+        "hello-world"
+      ],
+      [
+        "  New   Day ",
+        "new-day"
+      ],
+      [
+        "EDITOR",
+        "editor"
+      ]
+    ],
+    "hidden": [
+      [
+        "",
+        ""
+      ],
+      [
+        "A",
+        "a"
+      ],
+      [
+        "a-b c",
+        "a-b-c"
+      ],
+      [
+        "\tSOME\nMORE",
+        "some-more"
+      ],
+      [
+        "Q&A: Test!",
+        "q&a:-test!"
+      ],
+      [
+        "   ",
+        ""
+      ]
+    ]
+  },
+  {
+    "id": "publishing-excerpt",
+    "project": "publishing",
+    "prompt": "Write one Python expression using x. x is an article summary. If its length exceeds 12 characters return the first 12 followed by three periods. Otherwise keep the original string.",
+    "public": [
+      [
+        "A short one",
+        "A short one"
+      ],
+      [
+        "This story is long",
+        "This story i..."
+      ],
+      [
+        "Welcome aboard!",
+        "Welcome aboa..."
+      ]
+    ],
+    "hidden": [
+      [
+        "",
+        ""
+      ],
+      [
+        "12345678901",
+        "12345678901"
+      ],
+      [
+        "123456789012",
+        "123456789012"
+      ],
+      [
+        "1234567890123",
+        "123456789012..."
+      ],
+      [
+        "     ",
+        "     "
+      ],
+      [
+        "A. B. C. D. E.",
+        "A. B. C. D. ..."
+      ]
+    ]
+  },
+  {
+    "id": "publishing-extension",
+    "project": "publishing",
+    "prompt": "Write one Python expression using x. x is a filename string containing at least one period. Return the part after its final period, in lowercase. If it ends in a period return an empty string.",
+    "public": [
+      [
+        "Book.PDF",
+        "pdf"
+      ],
+      [
+        "archive.tar.gz",
+        "gz"
+      ],
+      [
+        "img.jpeg",
+        "jpeg"
+      ]
+    ],
+    "hidden": [
+      [
+        "a.",
+        ""
+      ],
+      [
+        ".env",
+        "env"
+      ],
+      [
+        "file.a.B",
+        "b"
+      ],
+      [
+        "a..zip",
+        "zip"
+      ],
+      [
+        "photo.V2.PnG",
+        "png"
+      ],
+      [
+        "A.B.C.",
+        ""
+      ]
+    ]
+  },
+  {
+    "id": "publishing-page",
+    "project": "publishing",
+    "prompt": "Write one Python expression using x. x is a positive one-based article position. There are 20 articles per page. Return its one-based page number.",
+    "public": [
+      [
+        3,
+        1
+      ],
+      [
+        28,
+        2
+      ],
+      [
+        75,
+        4
+      ]
+    ],
+    "hidden": [
+      [
+        1,
+        1
+      ],
+      [
+        19,
+        1
+      ],
+      [
+        20,
+        1
+      ],
+      [
+        21,
+        2
+      ],
+      [
+        40,
+        2
+      ],
+      [
+        41,
+        3
+      ]
+    ]
+  },
+  {
+    "id": "classroom-middle",
+    "project": "classroom",
+    "prompt": "Write one Python expression using x. x is a list of exactly three integer grades. Return the middle grade when ordered by value.",
+    "public": [
+      [
+        [
+          90,
+          60,
+          80
+        ],
+        80
+      ],
+      [
+        [
+          66,
+          87,
+          55
+        ],
+        66
+      ],
+      [
+        [
+          9,
+          11,
+          10
+        ],
+        10
+      ]
+    ],
+    "hidden": [
+      [
+        [
+          0,
+          0,
+          0
+        ],
+        0
+      ],
+      [
+        [
+          2,
+          1,
+          1
+        ],
+        1
+      ],
+      [
+        [
+          0,
+          100,
+          100
+        ],
+        100
+      ],
+      [
+        [
+          5,
+          6,
+          7
+        ],
+        6
+      ],
+      [
+        [
+          100,
+          50,
+          0
+        ],
+        50
+      ],
+      [
+        [
+          99,
+          90,
+          99
+        ],
+        99
+      ]
+    ]
+  },
+  {
+    "id": "classroom-drop",
+    "project": "classroom",
+    "prompt": "Write one Python expression using x. x is a nonempty list of exam points. Return the total after dropping exactly one occurrence of the lowest score.",
+    "public": [
+      [
+        [
+          50,
+          90,
+          70
+        ],
+        160
+      ],
+      [
+        [
+          4,
+          4,
+          5
+        ],
+        9
+      ],
+      [
+        [
+          20,
+          30
+        ],
+        30
+      ]
+    ],
+    "hidden": [
+      [
+        [
+          5
+        ],
+        0
+      ],
+      [
+        [
+          0
+        ],
+        0
+      ],
+      [
+        [
+          5,
+          5
+        ],
+        5
+      ],
+      [
+        [
+          1,
+          0,
+          2,
+          0
+        ],
+        3
+      ],
+      [
+        [
+          100,
+          100,
+          100
+        ],
+        200
+      ],
+      [
+        [
+          5,
+          1,
+          9,
+          2,
+          1
+        ],
+        17
+      ]
+    ]
+  },
+  {
+    "id": "classroom-attendance",
+    "project": "classroom",
+    "prompt": "Write one Python expression using x. x is a list of attendance booleans. Return True only if at least one student is listed and every entry is True. Otherwise return False.",
+    "public": [
+      [
+        [
+          true,
+          true
+        ],
+        true
+      ],
+      [
+        [
+          true,
+          false
+        ],
+        false
+      ],
+      [
+        [
+          false,
+          false,
+          true
+        ],
+        false
+      ]
+    ],
+    "hidden": [
+      [
+        [],
+        false
+      ],
+      [
+        [
+          true
+        ],
+        true
+      ],
+      [
+        [
+          false
+        ],
+        false
+      ],
+      [
+        [
+          true,
+          true,
+          true,
+          true
+        ],
+        true
+      ],
+      [
+        [
+          false,
+          true
+        ],
+        false
+      ],
+      [
+        [
+          true,
+          true,
+          false
+        ],
+        false
+      ]
+    ]
+  },
+  {
+    "id": "classroom-initials",
+    "project": "classroom",
+    "prompt": "Write one Python expression using x. x is a full name string of exactly two words with optional leading, trailing or repeated spaces. Return their first letters in uppercase joined without a separator.",
+    "public": [
+      [
+        "Ann Lee",
+        "AL"
+      ],
+      [
+        "john Doe",
+        "JD"
+      ],
+      [
+        " sam  fox ",
+        "SF"
+      ]
+    ],
+    "hidden": [
+      [
+        "a b",
+        "AB"
+      ],
+      [
+        " Jean Louis",
+        "JL"
+      ],
+      [
+        "A  Betty",
+        "AB"
+      ],
+      [
+        "T S ",
+        "TS"
+      ],
+      [
+        "maya Chen",
+        "MC"
+      ],
+      [
+        "tom baker",
+        "TB"
+      ]
+    ]
+  },
+  {
+    "id": "classroom-merit",
+    "project": "classroom",
+    "prompt": "Write one Python expression using x. x is a dict of integer scores called exam and project. Return True only if exam is at least 60 and the two scores total at least 150.",
+    "public": [
+      [
+        {
+          "exam": 80,
+          "project": 90
+        },
+        true
+      ],
+      [
+        {
+          "exam": 50,
+          "project": 100
+        },
+        false
+      ],
+      [
+        {
+          "exam": 60,
+          "project": 70
+        },
+        false
+      ]
+    ],
+    "hidden": [
+      [
+        {
+          "exam": 60,
+          "project": 90
+        },
+        true
+      ],
+      [
+        {
+          "exam": 59,
+          "project": 100
+        },
+        false
+      ],
+      [
+        {
+          "exam": 61,
+          "project": 89
+        },
+        true
+      ],
+      [
+        {
+          "exam": 100,
+          "project": 49
+        },
+        false
+      ],
+      [
+        {
+          "exam": 100,
+          "project": 50
+        },
+        true
+      ],
+      [
+        {
+          "exam": 0,
+          "project": 0
+        },
+        false
+      ]
+    ]
+  },
+  {
+    "id": "transit-delay",
+    "project": "transit",
+    "prompt": "Write one Python expression using x. x is a signed delay in minutes. Return its magnitude as a nonnegative integer.",
+    "public": [
+      [
+        4,
+        4
+      ],
+      [
+        -6,
+        6
+      ],
+      [
+        13,
+        13
+      ]
+    ],
+    "hidden": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        -1,
+        1
+      ],
+      [
+        -150,
+        150
+      ],
+      [
+        999,
+        999
+      ],
+      [
+        -24,
+        24
+      ]
+    ]
+  },
+  {
+    "id": "transit-fare",
+    "project": "transit",
+    "prompt": "Write one Python expression using x. x is a passenger age in whole years. Return the fare in cents. Children under 6 ride free, adults aged 65 or over pay 125 cents and everyone else pays 250.",
+    "public": [
+      [
+        3,
+        0
+      ],
+      [
+        28,
+        250
+      ],
+      [
+        71,
+        125
+      ]
+    ],
+    "hidden": [
+      [
+        0,
+        0
+      ],
+      [
+        5,
+        0
+      ],
+      [
+        6,
+        250
+      ],
+      [
+        7,
+        250
+      ],
+      [
+        64,
+        250
+      ],
+      [
+        65,
+        125
+      ]
+    ]
+  },
+  {
+    "id": "transit-headway",
+    "project": "transit",
+    "prompt": "Write one Python expression using x. x is minutes since midnight. A bus departs at midnight and every 15 minutes after that. Return minutes until the next bus, including zero if one departs now.",
+    "public": [
+      [
+        3,
+        12
+      ],
+      [
+        17,
+        13
+      ],
+      [
+        30,
+        0
+      ]
+    ],
+    "hidden": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        14
+      ],
+      [
+        14,
+        1
+      ],
+      [
+        15,
+        0
+      ],
+      [
+        59,
+        1
+      ],
+      [
+        1439,
+        1
+      ]
+    ]
+  },
+  {
+    "id": "transit-station",
+    "project": "transit",
+    "prompt": "Write one Python expression using x. x is a route string with station names separated by the character >. Return the last station name with surrounding whitespace removed. A single station is allowed.",
+    "public": [
+      [
+        "West > North",
+        "North"
+      ],
+      [
+        "A>B>C",
+        "C"
+      ],
+      [
+        "Park",
+        "Park"
+      ]
+    ],
+    "hidden": [
+      [
+        "End ",
+        "End"
+      ],
+      [
+        " Center > East End ",
+        "East End"
+      ],
+      [
+        "A >B",
+        "B"
+      ],
+      [
+        "X>Y>Z>Q",
+        "Q"
+      ],
+      [
+        " T ",
+        "T"
+      ],
+      [
+        "First > Second > Last Stop",
+        "Last Stop"
+      ]
+    ]
+  },
+  {
+    "id": "transit-capacity",
+    "project": "transit",
+    "prompt": "Write one Python expression using x. x is a list of nonnegative passenger counts for departing buses. Each bus holds 40. Return the total seats still free across these buses. No bus exceeds capacity.",
+    "public": [
+      [
+        [
+          12,
+          20
+        ],
+        48
+      ],
+      [
+        [
+          40,
+          7,
+          35
+        ],
+        38
+      ],
+      [
+        [
+          0
+        ],
+        40
+      ]
+    ],
+    "hidden": [
+      [
+        [],
+        0
+      ],
+      [
+        [
+          40
+        ],
+        0
+      ],
+      [
+        [
+          39
+        ],
+        1
+      ],
+      [
+        [
+          40,
+          40,
+          40
+        ],
+        0
+      ],
+      [
+        [
+          0,
+          0
+        ],
+        80
+      ],
+      [
+        [
+          1,
+          39,
+          0,
+          40
+        ],
+        80
+      ]
+    ]
+  }
+]

@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.0.0-rc.1 / panel 0.6.0-rc.1
+
+- See registered Codex and Claude Code sessions together. Track confirmed handoffs through restart and inspect the matching reply status.
+- Serialize panel launches, resumes and pending handoffs within a shared workspace. Independent worktrees can run in parallel.
+- Show included account windows when reported. Label missing readings explicitly.
+- Install both plugins from a verified local package with one command.
+
+## 3.0.0-local.2
+
+- Check file scope and independent test suites before requesting a second model. Detect stale changes, preserve human review, and flag unresolved follow-ups.
+
 ## Unreleased: launch preparation
 
 - Explain the transition from Astra Flash Orchestrator and add a scoped upgrade guide.

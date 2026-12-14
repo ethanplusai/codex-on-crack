@@ -1,15 +1,35 @@
 # Codex on Crack (optional interface)
 
+## Register sessions
+
+Use the panel CLI from this plugin directory. Choose a single canonical JSONL file from each session and the exact workspace it belongs to. No account-wide scan is required.
+
+```sh
+node server/panel.mjs connect --session "$CODEX_LOG" --workspace "$PROJECT" --label Checkout
+node server/panel.mjs connect --provider claude --session "$CLAUDE_LOG" --workspace "$PROJECT" --label Export
+node server/panel.mjs check
+```
+
+Claude Code sources must use the original session UUID as their filename. To show Claude account usage, add `--usage-stream "$STREAM"` when registering the source. Use a separate, private Claude Code stream-json file for the same session. Streams can contain sensitive text. Only matching included-usage events are projected. The displayed observation time uses the stream modification time. A missing window stays unknown. Account usage includes activity outside the project.
+
+In a supported Codex host, choose **Direct** on a recently idle session. Inspect the tagged instruction before confirming. The host must verify the exact target, account and permissions. A coordinator acceptance alone cannot establish delivery. The receipt matches the exact tagged text, and a recorded reply does not establish task success. The local panel stores one request fingerprint per target. Restarting never resends work. If delivery is uncertain, inspect the original session before using **Review** to stop tracking.
+
+Panels sharing a state directory coordinate launches and handoffs by exact workspace root. A pending request can block new work there. Separate worktrees can run independently. External editors, unmanaged processes and other state directories are outside this guard. Use the original client for live interactive Claude sessions.
+
+## Panel views
+
 A local build panel for registered codex-on-crack runs:
 
 - **Overview** — phase → lead run → recorded workers and host requests, the
-  selected run's state, timings, tokens, and a tool/lifecycle activity list.
+  next decision, and expandable timing and token details. A returned result still needs lead review. In supported hosts, preview and confirm a request for Codex to check the diff, scope and tests. Visual approval applies only to the displayed revision.
 - **Review** — a project inbox of visual questions, current material, and
   feedback you can submit without interrupting the agent. Explicit approval
   and change requests remain separate actions. A decision binds to the exact evidence revision.
 - **Usage & routes** — recorded token/cache counters per run, elapsed versus
   API-active time, list-price equivalents (not bills), and each route's
   configured versus verified status.
+- **Results** — worker records grouped by observed model, returned work, requests for correction and reported checks. Counts describe records, not effort or code quality.
+- **Setup** — inspect configured routes and draft a delegation preference. Confirm a preview message in supported hosts or copy the request into Codex. This never installs credentials or changes saved settings directly.
 - **Launch** — registered launch profiles, their gates, and a confirmation
   dialog. Off unless you enable it.
 
@@ -337,3 +357,24 @@ checkpoints. Delivery is cooperative, not an immediate push or an automatic
 resume. The inbox distinguishes waiting questions from saved feedback, and
 retains prior replies in history. Drafts survive ordinary refreshes within the
 open view, but unsent drafts are not durable across closing the tab.
+
+## Reading the dashboard
+
+The panel uses registered sources only. Codex session logs can supply
+five-hour and weekly ChatGPT readings from plan-specific token count events.
+New Claude subscription runs can supply included usage in their final
+summary when the client reports qualifying windows. No account scan or
+separate model call is required. Older runs may have no readings.
+
+Both meters show account-wide utilization as of the timestamp shown. The
+latest sample per provider and window in the selected project wins. After a
+reset the meter waits for a new reading. An arrow compares the earliest and
+latest comparable samples from that same source. Other work can change those
+values. No token conversion or per-task attribution is applied. Recording
+frames omit account readings.
+
+Detailed session registration allows redacted task names and assignment text
+in the panel. Default registration hides both. A recorded spawn identifies the
+lead at dispatch. Register the corresponding child log in the same workspace
+to observe the worker model and status. Shared context can contain sensitive
+instructions, so choose detailed registration only for trusted sessions.

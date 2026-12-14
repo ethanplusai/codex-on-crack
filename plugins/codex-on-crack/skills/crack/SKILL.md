@@ -11,6 +11,40 @@ and available through the host's actual delegation tools. Claude sessions use
 the explicit adapter below. No hidden model substitution, provider setup,
 unapproved coding CLI, or automatic council of reviewers.
 
+## Local orchestration tools
+
+Use [quota.mjs](scripts/quota.mjs) for explicitly requested subscription measurements. Keep accounts separate and treat flat readings as inconclusive.
+
+For a worker recommendation with historical trials or quota preferences, run
+[optimize.mjs](scripts/optimize.mjs) with the task and strategy. Keep unknown
+capacity unknown. Respect ties and explicit roles. A suggestion grants no access.
+For explicit Copilot, Cloud or other Claude requests, preview the exact JSON
+request with [adapter.mjs](scripts/adapter.mjs). Confirm the displayed route,
+scope and cost with the user before execution. Keep local-only tasks offline.
+For a failed isolated worker, use [recover.mjs](scripts/recover.mjs) to preview
+the remaining scope. Approve only with user authorization and verify the
+checkpoint again before a handoff. Never infer permission from a hash.
+When explicitly asked for Arena, provide independent candidates the same brief
+and separate scratch copies. Have a trusted evaluator return blind IDs and
+identical visible check counts. Run [arena.mjs](scripts/arena.mjs) rank on
+the JSON records. Keep held-out checks private until selection. Review ties,
+scope, regressions and resources before accepting a patch. For user-approved,
+trusted local patches only, compare-trusted prepares isolated Git snapshots.
+Never execute unknown patches on the host. Read [the tool guide](references/lab.md).
+
+## Decide when to ask for a second review
+
+For a scoped implementation, preserve a clean snapshot before delegating.
+Define the allowed files and independent regression checks with the acceptance
+criteria. If the task fits the [selective review guide](references/selective.md),
+run [review.mjs](scripts/review.mjs) after the worker finishes. Use trusted tests.
+For repeated tasks, use [calibrate.mjs](scripts/calibrate.mjs) with known-good and deliberately faulty fixtures to find gaps in the checks before skipping review.
+A lead-check still needs your own diff review and separate final verification.
+For request-review, reproduce the failure before using one authorized follow-up.
+Check that patch with the reviewed stage. Stop on resolve or block and surface
+unresolved behavior. Always retain mandatory and sensitive reviews. If snapshots
+or credible tests are unavailable, keep the full review workflow.
+
 ## Resolve the user's model request
 
 The user names a model and a job, not an execution backend. Honor existing
@@ -32,6 +66,16 @@ Describe the resolved arrangement briefly, then proceed under existing
 approval. External Claude sessions are not native Codex child agents; use the
 adapter's lifecycle and usage records. Do not imply the composer changed or
 that Claude inherited Codex tools.
+
+## Route external Codex workers independently
+
+When the user requests an already configured external Router model
+under a direct OpenAI lead, use [the isolated worker adapter](references/codex-worker.md).
+Native child agents cannot override the parent provider. Do not bypass the
+native setup check, add a global endpoint override, or change the lead's profile.
+This route is a separate Codex CLI process, not a native child. Describe that
+boundary and preserve task authorization. If the provider is missing or offline,
+report the worker blocker; do not reroute the lead or silently implement with it.
 
 ## Prepare one useful bundle
 
@@ -65,13 +109,21 @@ sandbox. Use the host's actual tool schema; don't invent delegation commands.
 
 ## Let the worker finish; review once
 
-Use native completion/wait mechanisms. Do not poll a healthy worker, duplicate
+Use native completion/wait mechanisms. For isolated workers, wait on the owning
+execution process or use worker.mjs wait for up to 60 seconds in one call; do not
+read status repeatedly between waits. A timeout is not a reason to relaunch.
+Keep event logs on disk and retrieve only a bounded relevant excerpt on failure.
+Do not poll a healthy worker, duplicate
 its discovery, or edit its owned files. Continue only independent useful work.
 On completion, close/mark the child done as the host requires.
 
 Review the actual changes, including untracked files, against the pre-dispatch
 workspace and acceptance. Check specification and quality/security together.
-Reuse trustworthy test evidence; independently verify concrete gaps or risks.
+Reuse trustworthy test evidence tied to the returned revision or workspace diff;
+independently verify concrete gaps or risks. Do not rerun an unchanged full suite
+just to recreate the worker report. Required repository checks, security review,
+and host-only browser acceptance still apply. If the evidence is incomplete or
+the workspace changed after testing, verify the affected behavior again.
 Send one consolidated correction request to the same worker when needed. If a
 correction fails, diagnose the contract, environment, or capability before
 spending again. A configured fallback still needs user-authorized model/provider
