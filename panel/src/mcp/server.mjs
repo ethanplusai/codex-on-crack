@@ -37,7 +37,7 @@ import { cleanLabel, selectionFacts } from '../ui/integration.mjs';
 export const PANEL_URI = 'ui://codex-on-crack-panel/panel-v3';
 export const MENTION_SCHEME = 'crack-panel';
 export const SERVER_NAME = 'codex-on-crack-panel';
-export const SERVER_VERSION = '0.6.0-rc.1';
+export const SERVER_VERSION = '0.6.0-rc.2';
 const MAX_MCP_IMAGE = 4 * 1024 * 1024;
 const NONCE_TTL_MS = 12 * 60 * 60 * 1000;
 const MAX_MENTIONS = 8;

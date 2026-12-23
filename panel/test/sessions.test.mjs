@@ -172,3 +172,63 @@ test('Claude usage stream must belong to this session, report included usage and
  info.isUsingOverage=true;write();
  assert.deepEqual(claudeWindows(file,'id',now+1),[]);
 });
+
+test('Claude Code sessions survive subfolders, interrupts, local commands, compaction and injected context',async t=>{
+ const {ClaudeSession}=await import('../src/claude-session.mjs');
+ const id='00000000-1111-4222-8333-000000000000';
+ const root=path.resolve('/work/project');
+ const make=()=>{
+  const s=new ClaudeSession(path.join('/logs',id+'.jsonl'),root,'x');let line=0;
+  const add=(type,content,fields={},message={})=>s.ingest({sessionId:id,cwd:root,type,timestamp:'2026-12-01T00:00:00.000Z',
+   message:{role:type,content,...message},...fields},++line);
+  const done=()=>add('assistant',[{type:'text',text:'answer'}],{},{stop_reason:'end_turn'});
+  const last=()=>s.events.filter(e=>/^agent\.(started|returned|cancelled|failed)$/.test(e.type)).at(-1)?.type;
+  return {s,add,done,last};
+ };
+ const tagged='[relay:'+'e'.repeat(32)+'] example';
+
+ // The recorded directory follows the agent's shell. The session is still bound to its root.
+ let c=make();c.add('user','start');
+ c.add('assistant',[{type:'tool_use'}],{cwd:path.join(root,'packages','app')},{stop_reason:'tool_use'});c.done();
+ assert.equal(c.s.errors,0);assert.equal(c.last(),'agent.returned');
+ c.add('user','elsewhere',{cwd:root+'-other'});
+ assert.equal(c.s.errors,1,'a sibling with the same prefix is outside the workspace');
+ c=make();c.add('user','start',{cwd:path.join(root,'packages')});
+ assert.equal(c.s.errors,1,'the first record must match the registered root exactly');
+
+ for(const marker of ['[Request interrupted by user]','[Request interrupted by user for tool use]']){
+  c=make();c.add('user',tagged);c.add('user',[{type:'text',text:marker}]);
+  assert.equal(c.last(),'agent.cancelled');assert.deepEqual([...c.s.receipts.values()],['cancelled']);
+ }
+ c=make();c.add('user','start');c.done();c.add('user',[{type:'text',text:'[Request interrupted by user]'}]);
+ assert.equal(c.last(),'agent.returned','an interrupt with no open turn changes nothing');
+
+ // A local command never reaches the model.
+ c=make();c.add('user','start');c.done();
+ c.add('user','<local-command-caveat>x</local-command-caveat>',{isMeta:true});
+ c.add('user','<command-name>/model</command-name>');
+ assert.equal(c.last(),'agent.started');
+ c.add('user','<local-command-stdout>x</local-command-stdout>');
+ assert.equal(c.last(),'agent.returned');
+ // A custom command does, and stays open until the reply.
+ c.add('user','<command-name>/review</command-name>');c.add('user',[{type:'text',text:'instructions'}],{isMeta:true});
+ assert.equal(c.last(),'agent.started');c.done();assert.equal(c.last(),'agent.returned');
+
+ c=make();c.add('user','start');c.done();c.add('user','summary',{isCompactSummary:true});
+ assert.equal(c.last(),'agent.returned','a manual compaction is not a new turn');
+
+ // Context added during a tagged turn does not lose its receipt.
+ c=make();c.add('user',tagged);
+ c.add('user',[{type:'text',text:'<system-reminder>x</system-reminder>'}]);
+ c.add('user','<task-notification>x</task-notification>');
+ c.add('user','hook output',{isMeta:true});c.add('user','summary',{isCompactSummary:true});c.done();
+ assert.deepEqual([...c.s.receipts.values()],['replied']);
+ // A person typing into the same turn still makes the reply ambiguous.
+ c=make();c.add('user',tagged);c.add('user','another request');c.done();
+ assert.deepEqual([...c.s.receipts.values()],['received']);
+ // With no open turn, a notification wakes the session.
+ c=make();c.add('user','start');c.done();c.add('user','<task-notification>x</task-notification>');
+ assert.equal(c.last(),'agent.started');
+ c.add('assistant',[{type:'text',text:'No response requested.'}],{},{stop_reason:'stop_sequence'});
+ assert.equal(c.last(),'agent.returned');
+});

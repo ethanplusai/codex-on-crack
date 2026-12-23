@@ -1,21 +1,38 @@
 # Changelog
 
+## 3.0.0-rc.2 / panel 0.6.0-rc.2
+
+Fixes found by running the release candidate against real Codex and Claude Code sessions.
+
+- Installer: finish on signed-in Codex clients. Listing every plugin waited on remote marketplaces and timed out. Timeouts and a missing `codex` command now have their own messages.
+- Claude Code sessions stay usable after the agent changes into a subfolder. Before, the panel reported unreadable records for the rest of the session and turned off **Direct**. Folders outside the workspace are still refused.
+- Interrupted turns show as stopped, and local commands such as `/model` no longer leave a session marked as working.
+- Update zod, the MCP SDK and their dependencies to releases without known advisories.
+- A tracked request keeps its receipt when Claude Code compacts the conversation or adds context during the turn.
+
 ## 3.0.0-rc.1 / panel 0.6.0-rc.1
+
+Session coordination
 
 - See registered Codex and Claude Code sessions together. Track confirmed handoffs through restart and inspect the matching reply status.
 - Serialize panel launches, resumes and pending handoffs within a shared workspace. Independent worktrees can run in parallel.
 - Show included account windows when reported. Label missing readings explicitly.
-- Install both plugins from a verified local package with one command.
 
-## 3.0.0-local.2
+Delegation and review
 
+- Run Router workers in a separate Codex process while the lead stays connected directly to OpenAI.
 - Check file scope and independent test suites before requesting a second model. Detect stale changes, preserve human review, and flag unresolved follow-ups.
+- Compare candidate patches locally, get worker recommendations from recorded trials, and prepare a narrower retry after a failed worker.
 
-## Unreleased: launch preparation
+Installation and platforms
+
+- Install both plugins from a verified local package with one command.
+- Read panel state on Windows drive paths and keep a native worker's own identity when its log repeats its parent's (#13).
+
+## 2.2.2 release preparation
 
 - Explain the transition from Astra Flash Orchestrator and add a scoped upgrade guide.
 - Show a synthetic workspace walkthrough and visual feedback in the README.
-- Remove personal project names from documentation and regression fixtures.
 - Exclude agent context and raw capture paths from release archives.
 - Preserve the original public package and OpenCode installers under `legacy/`.
 - Require Node.js 24.15+ for the supported package and development environment.

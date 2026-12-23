@@ -1,6 +1,6 @@
 {
   "name": "codex-on-crack-panel",
-  "version": "0.6.0-rc.1",
+  "version": "0.6.0-rc.2",
   "description": "Track Codex and Claude Code sessions across projects, review handoffs, and see reported account usage.",
   "author": {
     "name": "Ethan Rogers"

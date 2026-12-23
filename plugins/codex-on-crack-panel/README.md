@@ -10,7 +10,7 @@ node server/panel.mjs connect --provider claude --session "$CLAUDE_LOG" --worksp
 node server/panel.mjs check
 ```
 
-Claude Code sources must use the original session UUID as their filename. To show Claude account usage, add `--usage-stream "$STREAM"` when registering the source. Use a separate, private Claude Code stream-json file for the same session. Streams can contain sensitive text. Only matching included-usage events are projected. The displayed observation time uses the stream modification time. A missing window stays unknown. Account usage includes activity outside the project.
+Claude Code sources must use the original session UUID as their filename and start in the workspace root. Later work in its subfolders is fine. Work outside the workspace marks the session for checking and turns off **Direct**. To show Claude account usage, add `--usage-stream "$STREAM"` when registering the source. Use a separate, private Claude Code stream-json file for the same session. Streams can contain sensitive text. Only matching included-usage events are projected. The displayed observation time uses the stream modification time. A missing window stays unknown. Account usage includes activity outside the project.
 
 In a supported Codex host, choose **Direct** on a recently idle session. Inspect the tagged instruction before confirming. The host must verify the exact target, account and permissions. A coordinator acceptance alone cannot establish delivery. The receipt matches the exact tagged text, and a recorded reply does not establish task success. The local panel stores one request fingerprint per target. Restarting never resends work. If delivery is uncertain, inspect the original session before using **Review** to stop tracking.
 
@@ -70,7 +70,7 @@ entrypoints or refreshes an already-open view after a plugin update.
 | --- | --- | --- |
 | Localhost fallback (any browser) | `node server/panel.mjs serve --config <panel.json>` | Implemented; browser-tested by the root reviewer |
 | Demo (localhost) | `node server/panel.mjs serve --demo` | Implemented; generated data, permanently labelled |
-| MCP App: “Codex on Crack” panel | via `.mcp.json` when the plugin is installed | Protocol-tested with the client SDK and `AppBridge`; installed 0.5.1 server checked. Host extensions depend on the client. |
+| MCP App: “Codex on Crack” panel | via `.mcp.json` when the plugin is installed | Protocol-tested with the client SDK and `AppBridge`; installed 0.6.0-rc.2 server checked. Host extensions depend on the client. |
 
 Commands are relative to this directory. `server/` is a prebuilt,
 self-contained bundle, so only Node 24.15+ is required. This folder holds only
@@ -250,8 +250,8 @@ equivalents are labelled as not bills; quota is never inferred from tokens.
 From the repository root:
 
 ```sh
-npm ci --prefix panel        # pinned: @modelcontextprotocol/sdk 1.31.0, ext-apps 1.7.5,
-                             # @openai/mcp-extensions 0.1.0, zod 4.4.3; esbuild, jsdom (dev)
+npm ci --prefix panel        # pinned: @modelcontextprotocol/sdk 1.32.3, ext-apps 1.7.5,
+                             # @openai/mcp-extensions 0.1.0, zod 4.6.6; esbuild, jsdom (dev)
 npm run build --prefix panel # regenerates plugins/codex-on-crack-panel/server deterministically
 npm test --prefix panel      # controller, HTTP, MCP (client SDK), host (AppBridge), UI (jsdom), build freshness
 ```
@@ -260,11 +260,12 @@ The repository's `npm test` includes these; SDK, UI, and freshness checks skip
 when `panel/node_modules` is absent.
 
 `ext-apps` stays on 1.7.x because `@openai/mcp-extensions@0.1.0` requires it;
-2.x moves to the split v2 server packages.
+2.x moves to the split v2 server packages. An override gives that package the
+patched zod 4.6.6 instead of the 4.4.3 it pins.
 
 ## Known limits
 
-- The 0.5.1 installed server passed SDK checks. Host extensions depend on the
+- The installed 0.6.0-rc.2 server passed SDK checks. Host extensions depend on the
   connected client; see [troubleshooting](../../docs/TROUBLESHOOTING.md).
 - SDK 1.31 `McpServer` does not emit tool-level icons, so entrypoints fall back
   to the server icon advertised in `initialize`.

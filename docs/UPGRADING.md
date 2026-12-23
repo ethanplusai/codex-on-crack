@@ -5,6 +5,23 @@ from one model pairing to selectable workers, a Claude Code route, host-tool
 handoffs, and a workspace panel. The original Astra + Flash arrangement remains
 available when its native role and route are configured.
 
+## From Codex on Crack 2.2.2
+
+Update the checkout you installed from, then run the installer in it.
+
+```sh
+git pull
+node scripts/install.mjs --check
+node scripts/install.mjs
+```
+
+The check should list both plugins as updates. Your roles, optional policy block,
+`panel.json` and setup receipts stay as they are, and older receipts still undo.
+Start a new Codex chat afterward. If the installer reports another source, run it
+from the checkout you originally installed, or use that marketplace's own update path.
+
+The rest of this guide covers the original Astra Flash Orchestrator package.
+
 ## What an update does and does not change
 
 Pulling repository changes updates the source checkout. It does not automatically

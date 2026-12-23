@@ -134,3 +134,19 @@ Real provider usage and task outcomes determine cost and quality. The offline
 tests validate setup, planning, and integration helpers, not the performance of
 any model. Request metadata is routing evidence; a worker's description of
 itself is not.
+
+## The installer stops, or a plugin list hangs
+
+`codex plugin list` can wait on remote marketplaces when you are signed in.
+The installer asks only for this marketplace. To check it yourself:
+
+```sh
+codex plugin list --marketplace codex-on-crack
+```
+
+## A Claude Code session says records could not be parsed
+
+The panel checks that each record belongs to the registered session and workspace.
+A session that worked outside its workspace root stays flagged, because the panel
+can no longer tell which folder it is using. Start a new session in the workspace
+and register that one. Subfolders of the workspace do not cause this.
