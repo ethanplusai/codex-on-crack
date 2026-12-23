@@ -13,7 +13,7 @@ node scripts/install.mjs --check
 node scripts/install.mjs
 ```
 
-The first command previews the change. The second uses the Codex plugin CLI to install the core and panel together. Pass `--core-only` to omit the panel. Start a new chat after installing. To refresh a local installation, use the same directory and rerun the installer. It refuses a conflicting marketplace or a disabled plugin. Keep a backup of the prior package before upgrading. For a Git marketplace, use its existing update path.
+The first command previews the change. The second uses the Codex plugin CLI to install the core and panel together. Pass `--core-only` to omit the panel. Start a new chat after installing. To refresh a local installation, use the same directory and rerun the installer. It refuses a conflicting marketplace or a disabled plugin. Keep a backup of the prior package before upgrading. For a Git marketplace, use its existing update path. If the installer cannot find or run `codex`, install the plugins individually as shown below.
 
 ## Install the plugins individually
 

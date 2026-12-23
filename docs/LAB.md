@@ -1,4 +1,4 @@
-# Arena | local preview 3.0.0-local.1
+# Arena and the local test tools
 
 ## What to use
 

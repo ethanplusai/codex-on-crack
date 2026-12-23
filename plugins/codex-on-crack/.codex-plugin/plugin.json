@@ -1,6 +1,6 @@
 {
   "name": "codex-on-crack",
-  "version": "3.0.0-rc.1",
+  "version": "3.0.0-rc.2",
   "description": "Coordinate Codex and Claude Code across projects. Delegate tasks, follow up with sessions, and review results from one Codex chat.",
   "author": {
     "name": "Ethan Rogers"

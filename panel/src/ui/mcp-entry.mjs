@@ -9,7 +9,7 @@ import { bindHost, createHost } from './host.mjs';
 import { mountPanel } from './panel.mjs';
 
 // The view declares the display modes it lays out for; the host decides.
-const app = new App({ name: 'codex-on-crack-panel', version: '0.6.0-rc.1' }, { availableDisplayModes: ['inline', 'fullscreen'] });
+const app = new App({ name: 'codex-on-crack-panel', version: '0.6.0-rc.2' }, { availableDisplayModes: ['inline', 'fullscreen'] });
 const openaiExtensions = new OpenAIExtensions(app);
 
 let demo = false;

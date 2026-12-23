@@ -18,13 +18,13 @@ When **Docs search** is idle, choose **Direct** and try a request like this one.
 
 > Rerun the search tests. Tell me which cases failed and wait before editing anything.
 
-Check the destination and exact message before confirming. In supported hosts, Codex verifies the target and relays the request. Other views let you copy the request into your coordinating chat. For Claude Code, use a stopped session that can be resumed in its original workspace.
+Check the destination and exact message before confirming. In supported hosts, Codex verifies the target and relays the request. The localhost view lets you copy the request into your coordinating chat and does not track it. For Claude Code, use a stopped session that can be resumed in its original workspace.
 
-Open **Tracked requests** to see whether the target received the message or recorded a reply. If delivery is uncertain, check the original session before sending again. Reopening the panel never resends work.
+In the embedded panel, open **Tracked requests** to see whether the target received the message or recorded a reply. If delivery is uncertain, check the original session before sending again. Reopening the panel never resends work.
 
 ## Install
 
-**3.0.0-rc.1** is a release candidate. You need Git, Node.js 24.15 or newer, and Codex with plugin support. For Claude work, sign in to the official Claude Code CLI with your own account.
+**3.0.0-rc.2** is a release candidate. You need Git, Node.js 24.15 or newer, and Codex with plugin support. For Claude work, sign in to the official Claude Code CLI with your own account.
 
 Run these commands from a directory where you can keep the checkout.
 
@@ -37,7 +37,7 @@ node scripts/install.mjs
 
 The first Node command previews the changes. The second installs the orchestration skills and the panel. Add `--core-only` to install just the skills. Start a new Codex chat after installation.
 
-Already installed? See [refreshing a local installation](INSTALL-IN-CODEX.md) or [upgrading from Astra Flash Orchestrator](docs/UPGRADING.md).
+Already installed? [Upgrade from 2.2.2](docs/UPGRADING.md#from-codex-on-crack-222) in the same checkout, or [move over from Astra Flash Orchestrator](docs/UPGRADING.md). The [changelog](CHANGELOG.md) lists what is new.
 
 ## Connect your first session
 
@@ -59,7 +59,7 @@ Your selected Codex model leads the work. It can use a configured native worker,
 | `crack-plan` | Choose workers, define file scope, and agree on checks. |
 | `crack` | Delegate the work, collect evidence, and review the result. |
 
-Panels sharing a state directory coordinate launches and pending handoffs at the same workspace root. Use separate worktrees for parallel edits. External editors and independent processes can still change files.
+Panels sharing a state directory coordinate launches and pending handoffs at the same workspace root. While one session has a pending request or a running turn, the panel refuses to direct another one in the same folder. Use separate worktrees for parallel edits. External editors and independent processes can still change files.
 
 ## Read the usage meters
 

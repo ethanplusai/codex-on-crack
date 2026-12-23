@@ -19,7 +19,8 @@ function install(){
  const sources=client('marketplace','list').marketplaces.filter(s=>s.name===name);
  if(sources.length>1 || sources.some(s=>s.marketplaceSource?.sourceType!=='local'||fs.realpathSync(s.root)!==root))
    throw Error('A different marketplace already owns this name. Refresh from its original source.');
- const list=()=>client('list').installed;
+ // An unscoped list waits on remote marketplaces when the client is signed in.
+ const list=()=>client('list','--marketplace',name).installed;
  const before=list();
  const changes=[];
  for(const plugin of args.includes('--core-only')?[name]:[name,name+'-panel']){
@@ -41,4 +42,6 @@ function install(){
  }
  console.log('Verified. Open a new Codex chat to load the plugins.');
 }
-try{install();}catch(e){console.error(e.code?'Installation stopped. Check Node, Codex and the local marketplace.':e.message);process.exitCode=1;}
+try{install();}catch(e){console.error(e.code==='ETIMEDOUT'?'Installation stopped. Codex did not answer in time. Check its connection and run this again.':
+ e.code==='ENOENT'?'Installation stopped. The codex command was not found on your PATH.':
+ e.code||e.status!=null?'Installation stopped. Check Node, Codex and the local marketplace.':e.message);process.exitCode=1;}
