@@ -7,6 +7,7 @@ Fixes found by running the release candidate against real Codex and Claude Code 
 - Installer: finish on signed-in Codex clients. Listing every plugin waited on remote marketplaces and timed out. Timeouts and a missing `codex` command now have their own messages.
 - Claude Code sessions stay usable after the agent changes into a subfolder. Before, the panel reported unreadable records for the rest of the session and turned off **Direct**. Folders outside the workspace are still refused.
 - Interrupted turns show as stopped, and local commands such as `/model` no longer leave a session marked as working.
+- Update zod, the MCP SDK and their dependencies to releases without known advisories.
 - A tracked request keeps its receipt when Claude Code compacts the conversation or adds context during the turn.
 
 ## 3.0.0-rc.1 / panel 0.6.0-rc.1

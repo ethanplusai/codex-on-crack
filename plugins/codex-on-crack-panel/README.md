@@ -250,8 +250,8 @@ equivalents are labelled as not bills; quota is never inferred from tokens.
 From the repository root:
 
 ```sh
-npm ci --prefix panel        # pinned: @modelcontextprotocol/sdk 1.31.0, ext-apps 1.7.5,
-                             # @openai/mcp-extensions 0.1.0, zod 4.4.3; esbuild, jsdom (dev)
+npm ci --prefix panel        # pinned: @modelcontextprotocol/sdk 1.32.3, ext-apps 1.7.5,
+                             # @openai/mcp-extensions 0.1.0, zod 4.6.6; esbuild, jsdom (dev)
 npm run build --prefix panel # regenerates plugins/codex-on-crack-panel/server deterministically
 npm test --prefix panel      # controller, HTTP, MCP (client SDK), host (AppBridge), UI (jsdom), build freshness
 ```
@@ -260,7 +260,8 @@ The repository's `npm test` includes these; SDK, UI, and freshness checks skip
 when `panel/node_modules` is absent.
 
 `ext-apps` stays on 1.7.x because `@openai/mcp-extensions@0.1.0` requires it;
-2.x moves to the split v2 server packages.
+2.x moves to the split v2 server packages. An override gives that package the
+patched zod 4.6.6 instead of the 4.4.3 it pins.
 
 ## Known limits
 
